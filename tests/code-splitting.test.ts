@@ -70,4 +70,13 @@ describe("code splitting per page", () => {
     expect(sitemap).toContain("https://split.test/sub/id/account");
     expect(sitemap).not.toContain("news");
   });
+
+  it("lists only pages in the sitemap that can be found, also when that depends on their data", async () => {
+    expect(await site.read("id/draft/index.html")).toContain('<meta name="robots" content="noindex"');
+    const listed = [...(await site.read("sitemap.xml")).matchAll(/<loc>https:\/\/split\.test\/sub(.*?)<\/loc>/g)].map((m) => m[1]);
+    expect(listed).toContain("/draft");
+    expect(listed).not.toContain("/id/draft");
+    // It only redirects.
+    expect(listed).not.toContain("/old");
+  });
 });
