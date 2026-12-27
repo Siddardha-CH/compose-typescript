@@ -26,6 +26,8 @@ export type RequestContext = Pick<ServerLoadContext, "request" | "cookies" | "re
 
 export interface ServerPage extends RenderedPage {
   hasData: boolean;
+  /** What meta() says with the data of the page. Not known for a page that is still waiting for it. */
+  noindex: boolean;
   css: string;
   /** Data for the browser, part of `head`. A streaming page sends it at the end. */
   data: string;
@@ -98,9 +100,10 @@ export const createServerApp = (app: AppParts): ComposeApp => {
       const texts = page.route && files?.texts[page.route.pattern];
       const needed = [...((page.route && files?.pages[page.route.pattern]) ?? []), ...(texts?.[page.locale] ?? texts?.[""] ?? []), ...lazy.flatMap((id) => files?.lazy[id] ?? [])];
       const data = embedPayload({ url, ...payload, ...(lazy.length && { lazy }) });
-      const tags = state.isWaiting ? shellHead(page) : renderHead(buildHead(page, app));
-      const head = tags + START_SCRIPT + preloadFonts(fonts) + preloadTags(needed, files?.template) + styleTag(css) + (state.isWaiting ? "" : data);
-      return { html, css, data, hasData, head, lang: page.locale };
+      const tags = state.isWaiting ? [] : buildHead(page, app);
+      const noindex = tags.some(({ attrs }) => attrs?.name === "robots");
+      const head = (state.isWaiting ? shellHead(page) : renderHead(tags)) + START_SCRIPT + preloadFonts(fonts) + preloadTags(needed, files?.template) + styleTag(css) + (state.isWaiting ? "" : data);
+      return { html, css, data, hasData, noindex, head, lang: page.locale };
     },
   };
 
@@ -166,7 +169,7 @@ export const createServerApp = (app: AppParts): ComposeApp => {
       const onServer = routes.filter((r) => renderingOf(r) === "server" && !isDynamic(r)).flatMap((r) => localized(r.pattern).map((l) => l.url));
       const entries = [...urls, ...onServer].flatMap((url): SitemapEntry[] => {
         const match = resolve(url);
-        // A meta() that depends on data is not called here, so noindex has to be a plain object.
+        // The build already left out exported pages that say noindex. A page made per request has no data here, so only a plain object counts.
         const meta = match.route!.module?.meta;
         if (typeof meta === "object" && metaOf({ ...match, data: undefined }).noindex) return [];
         return [{ url, alternates: localized(match.path) }];

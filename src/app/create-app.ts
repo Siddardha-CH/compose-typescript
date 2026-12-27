@@ -65,8 +65,8 @@ export interface ComposeApp {
   /** Addresses that get an HTML file. */
   listPages(): Promise<{ urls: string[]; skipped: string[] }>;
   loadPayload(url: string): Promise<PagePayload>;
-  renderPage(url: string, payload: PagePayload, files?: BuiltFiles): Promise<RenderedPage & { hasData: boolean }>;
-  /** Companion files at the site root: sitemap.xml and robots.txt. */
+  renderPage(url: string, payload: PagePayload, files?: BuiltFiles): Promise<RenderedPage & { hasData: boolean; noindex: boolean }>;
+  /** Companion files at the site root: sitemap.xml and robots.txt. `urls` are the exported pages that may be found. */
   siteFiles(urls: string[]): Record<string, string>;
   /** Answers one request with a page or its data. */
   handle(request: Request, files: BuiltFiles, onError?: ErrorHandler): Promise<Response>;
