@@ -132,6 +132,7 @@ export const writeSite = async (config, { entry, lazyCode, plugins, pwa }) => {
 
     const { urls, skipped } = await explain(config, "Could not read the pages", () => app.listPages());
     const exported = [];
+    const findable = [];
     for (const url of urls) {
       const payload = await forPage(config, url, () => app.loadPayload(url));
       if (payload.status === 404) {
@@ -149,6 +150,7 @@ export const writeSite = async (config, { entry, lazyCode, plugins, pwa }) => {
       await write(join(folder, "index.html"), app.fillTemplate(template, page));
       if (page.hasData) await write(join(folder, "data.json"), JSON.stringify(payload));
       exported.push(url);
+      if (!page.noindex) findable.push(url);
     }
     const missing = await forPage(config, "/404", async () => app.renderPage("/404", await app.loadPayload("/404"), files));
     warnAboutFallbacks("/404");
@@ -163,7 +165,7 @@ export const writeSite = async (config, { entry, lazyCode, plugins, pwa }) => {
     }
     // Vite left its own index.html behind; without a page of that address it would hide the one made by the server.
     if (!urls.includes("/")) await rm(join(outDir, "index.html"), { force: true });
-    for (const [name, content] of Object.entries(app.siteFiles(urls))) await write(name, content);
+    for (const [name, content] of Object.entries(app.siteFiles(findable))) await write(name, content);
 
     for (const pattern of skipped) {
       const { rendering } = routes.find((r) => r.pattern === pattern);
