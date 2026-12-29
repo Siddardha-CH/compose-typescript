@@ -6,6 +6,7 @@ What may change in which version: [Versions](https://ahmadnathanfirdaus.github.i
 
 ### Added
 
+- With `site.rss`, the build writes `rss.xml` and adds a link to it in the head of each page.
 - `site.robots.disallow` lists paths that crawlers should skip. The build adds the base path to each one in `robots.txt`.
 
 ## 0.3.0

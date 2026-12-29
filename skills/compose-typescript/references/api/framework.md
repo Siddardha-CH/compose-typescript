@@ -1259,7 +1259,7 @@ type SheetEdge = "top" | "right" | "bottom" | "left"
 type SheetValue = "hidden" | "partial" | "expanded"
 type Sides: horizontal?: Size; vertical?: Size; top?: Size; right?: Size; bottom?: Size; left?: Size
 type SingleChoice: value: Id | null; onValueChange: (id: Id | null, option: T | null) => void
-type SiteConfig: name: string; url?: string; image?: string; ogLocales?: Record<string, string>; robots?: { disallow: readonly string[] }
+type SiteConfig: name: string; url?: string; image?: string; ogLocales?: Record<string, string>; robots?: { disallow: readonly string[] }; rss?: { description: string; items: readonly { path: string; title: string; description?: string; published?: string }[]; }
 type SitemapPath: params: Params; lastModified?: string
 type SitemapPaths = (context: { locale: string; signal: AbortSignal }) => SitemapPath[] | Promise<SitemapPath[]>
 type Size = number | string

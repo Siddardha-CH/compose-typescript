@@ -79,8 +79,8 @@ export interface ComposeApp {
   listPages(): Promise<{ urls: string[]; skipped: string[] }>;
   loadPayload(url: string): Promise<PagePayload>;
   renderPage(url: string, payload: PagePayload, files?: BuiltFiles): Promise<RenderedPage & { hasData: boolean }>;
-  /** Companion files at the site root: sitemap.xml and robots.txt. */
-  siteFiles(urls: string[]): Record<string, string>;
+  /** Companion files at the site root. Omit the addresses for a browser-only app, which can have RSS but no crawler files. */
+  siteFiles(urls?: string[]): Record<string, string>;
   /** Where a page is in `pages`, for any address of it: without the folder of the site, the language, and what stands for its data. */
   pathOf(pathname: string): string;
   /** Answers one request with a page or its data. `around` comes from the middleware of src/server.ts. */

@@ -16,6 +16,7 @@ import { buildHead, metaOf, renderHead } from "./head.ts";
 import { embedPayload, pageAddress } from "./payload.ts";
 import { renderWhenReady } from "./render.ts";
 import { createRequestHandler } from "./request-handler.ts";
+import { renderRss, rssLink } from "./rss.ts";
 import { renderRobots, renderSitemap, type SitemapEntry } from "./sitemap.ts";
 import { fillTemplate, patternSource, preloadFonts, preloadScript, preloadTags, type BuiltFiles, type RenderedPage } from "./template.ts";
 
@@ -50,6 +51,7 @@ const styleTag = (css: string) => `<style id="${STYLE_ID}">${css}</style>`;
 export const createServerApp = (app: AppParts): ComposeApp => {
   const { config, i18n, layout, loadLayout, site, style, error: ErrorView } = app;
   const { routes } = config;
+  const feed = site?.url && site.rss ? rssLink(site) : "";
   const resolve = (url: string) => matchRoute(routes, url, i18n);
   const downloadAll = () => Promise.all(routes.map(downloadPage));
   const localized = (path: string) => i18n.locales.map((locale) => ({ locale, url: joinLocale(path, locale, i18n) }));
@@ -112,7 +114,7 @@ export const createServerApp = (app: AppParts): ComposeApp => {
       const needed = [...((page.route && files?.pages[page.route.pattern]) ?? []), ...(texts?.[page.locale] ?? texts?.[""] ?? []), ...lazy.flatMap((id) => files?.lazy[id] ?? [])];
       const data = embedPayload({ url, ...payload, ...(lazy.length && { lazy }) });
       const tags = state.isWaiting ? shellHead(page) : renderHead(buildHead(page, app));
-      const head = tags + START_SCRIPT + preloadFonts(fonts) + preloadTags(needed, files?.template) + styleTag(css) + (state.isWaiting ? "" : data);
+      const head = tags + feed + START_SCRIPT + preloadFonts(fonts) + preloadTags(needed, files?.template) + styleTag(css) + (state.isWaiting ? "" : data);
       return { html, css, data, hasData, head, lang: page.locale };
     },
   };
@@ -176,7 +178,7 @@ export const createServerApp = (app: AppParts): ComposeApp => {
 
     renderShell(files) {
       if (routes.every((route) => renderingOf(route) !== "browser")) return null;
-      const head = `<title>${escapeHtml(site?.name ?? "")}</title>${START_SCRIPT}${files ? preloadScript(routes, i18n, files) : ""}` +
+      const head = `<title>${escapeHtml(site?.name ?? "")}</title>${feed}${START_SCRIPT}${files ? preloadScript(routes, i18n, files) : ""}` +
         styleTag(shellCss());
       return { html: "", head, lang: i18n.locales[0] };
     },
@@ -211,9 +213,16 @@ export const createServerApp = (app: AppParts): ComposeApp => {
 
     renderPage: (url, payload, files) => parts.render(resolve(url), payload, files),
 
-    siteFiles: (urls): Record<string, string> => (site?.url
-      ? { ...(!hasLiveSitemap() && { "sitemap.xml": renderSitemap(site, entriesOf(urls)) }), "robots.txt": renderRobots(site) }
-      : {}),
+    siteFiles(urls) {
+      const files: Record<string, string> = {};
+      if (!site?.url) return files;
+      if (urls) {
+        if (!hasLiveSitemap()) files["sitemap.xml"] = renderSitemap(site, entriesOf(urls));
+        files["robots.txt"] = renderRobots(site);
+      }
+      if (site.rss) files["rss.xml"] = renderRss(site, site.rss);
+      return files;
+    },
 
     async handle(request, files, onError, around) {
       if (site?.url && request.method === "GET" && stripBase(new URL(request.url).pathname) === "/sitemap.xml" && !around?.thrown) {

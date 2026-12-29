@@ -15,6 +15,11 @@ export interface SiteConfig {
   ogLocales?: Record<string, string>;
   /** Paths for Disallow in robots.txt, starting with "/" and without the Vite base. */
   robots?: { disallow: readonly string[] };
+  /** Write rss.xml at build time. List the items newest first, with paths relative to the site root. */
+  rss?: {
+    description: string;
+    items: readonly { path: string; title: string; description?: string; published?: string }[];
+  };
 }
 export interface HeadTag {
   tag: "title" | "meta" | "link" | "script";

@@ -107,6 +107,9 @@ export const writeSite = async (config, { entry, lazyCode, plugins, pwa, report 
 
   try {
     const { app, server } = await loadApp(bundle, entry);
+    const writeSiteFiles = async (urls) => {
+      for (const [name, content] of Object.entries(app.siteFiles(urls))) await write(name, content);
+    };
     const caught = [];
     app.setErrorLog((error) => caught.push(error));
     /** A page with parts that load later is composed more than once, so the same error can come up again. */
@@ -131,6 +134,7 @@ export const writeSite = async (config, { entry, lazyCode, plugins, pwa, report 
     if (routes.every((r) => r.rendering === "browser")) {
       const html = app.fillTemplate(template, shell);
       await write("index.html", html);
+      await writeSiteFiles();
       if (hasServer) await writeServer(config, bundle, files);
       await pwa?.write({ app, routes, files, shell: config.base });
       return await report?.write({ routes, files, pages: [], shell: html });
@@ -172,7 +176,7 @@ export const writeSite = async (config, { entry, lazyCode, plugins, pwa, report 
     }
     // Vite left its own index.html behind; without a page of that address it would hide the one made by the server.
     if (!urls.includes("/")) await rm(join(outDir, "index.html"), { force: true });
-    for (const [name, content] of Object.entries(app.siteFiles(urls))) await write(name, content);
+    await writeSiteFiles(urls);
 
     for (const pattern of skipped) {
       const { rendering } = routes.find((r) => r.pattern === pattern);

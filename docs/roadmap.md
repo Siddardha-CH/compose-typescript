@@ -14,7 +14,7 @@ What I want to work on after 0.3.0, in this order. There are no dates, and the o
 
 ## After that
 
-**The rest of SEO.** Settings for robots.txt, RSS, pictures for shared links, and smaller images made by the build.
+**The rest of SEO.** Pictures for shared links and smaller images made by the build.
 
 **Markdown renderer.** Turns Markdown into real composables, on the server too. Every element can be replaced, and text that arrives piece by piece is supported.
 

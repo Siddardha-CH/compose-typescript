@@ -117,3 +117,26 @@ export const sitemap: SitemapPaths = async () => (await listProducts()).map(({ s
 ```
 
 A site in a folder, such as `example.com/docs/`, needs the `base` option of Vite. `Link` adds it to addresses, and `publicUrl("/logo.svg")` does the same for files in the public folder.
+
+## RSS
+
+For a blog or release notes, set `site.url` and list the posts in `site.rss`, newest first. The build writes `rss.xml` and adds a link to it in the head of every page, so a feed reader can find it.
+
+```ts src/main.ts
+import { createApp } from "compose-typescript";
+
+export default createApp({
+  pages: import.meta.glob("./pages/**/*.ts"),
+  site: {
+    name: "Field notes", url: "https://example.com",
+    rss: import.meta.env.SSR ? {
+      description: "Notes from the garden",
+      items: [{ path: "/notes/peas", title: "The first peas", published: "2026-06-01" }],
+    } : undefined,
+  },
+});
+```
+
+The check for `import.meta.env.SSR` keeps the list out of the browser download. Each post needs a title and a path starting with `/`. Include the language if it is in the address, and leave out the Vite base. With a base of `/garden/`, the feed above is at `https://example.com/garden/rss.xml`.
+
+A post can also have a `description` and a publication date in `published`. A day means midnight UTC. For an exact time, include the time zone, as in `2026-06-01T08:00:00+02:00`.
