@@ -174,7 +174,10 @@ export const createServerApp = (app: AppParts): ComposeApp => {
         if (typeof meta === "object" && metaOf({ ...match, data: undefined }).noindex) return [];
         return [{ url, alternates: localized(match.path) }];
       });
-      return { "sitemap.xml": renderSitemap(site, entries), "robots.txt": renderRobots(site) };
+      // A language that is not listed is no alternate of the others either.
+      const listed = new Set(entries.map((e) => e.url));
+      const pages = entries.map((e) => ({ ...e, alternates: e.alternates.filter((a) => listed.has(a.url)) }));
+      return { "sitemap.xml": renderSitemap(site, pages), "robots.txt": renderRobots(site) };
     },
 
     handle: createRequestHandler(parts),
