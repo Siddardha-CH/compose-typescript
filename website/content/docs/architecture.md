@@ -38,7 +38,7 @@ export class ArticlesViewModel extends ViewModel {
 - `UiState.refreshing()` and `UiState.failed()` keep the data that is already there. People go on reading while the new version loads or fails.
 - During the HTML export, `launch()` waits. What the page needs from the start should come from [load()](/docs/pages#data-at-build-time).
 
-`rememberViewModel()` keeps it for as long as the page is shown.
+`rememberViewModel()` keeps it for as long as the page is shown. With a key in front, another value clears it and makes a new one: `rememberViewModel(id, () => new TaskViewModel(id))`.
 
 ```ts src/presentation/articles/articles-screen.ts
 import { key, rememberViewModel } from "compose-typescript";

@@ -13,6 +13,28 @@
       "category": "development",
       "keywords": ["compose-typescript", "web", "ui"],
       "skills": ["./"]
+    },
+    {
+      "name": "convert-from-jetpack-compose",
+      "source": "./skills/convert-from-jetpack-compose",
+      "description": "Converts screens from Kotlin and Jetpack Compose to compose-typescript, one at a time. Needs the plugin compose-typescript.",
+      "homepage": "https://ahmadnathanfirdaus.github.io/compose-typescript/docs/ai-assistants",
+      "repository": "https://github.com/ahmadnathanfirdaus/compose-typescript",
+      "license": "Apache-2.0",
+      "category": "development",
+      "keywords": ["compose-typescript", "migration", "jetpack-compose"],
+      "skills": ["./"]
+    },
+    {
+      "name": "convert-from-react",
+      "source": "./skills/convert-from-react",
+      "description": "Converts components and pages from React to compose-typescript, one at a time. Needs the plugin compose-typescript.",
+      "homepage": "https://ahmadnathanfirdaus.github.io/compose-typescript/docs/ai-assistants",
+      "repository": "https://github.com/ahmadnathanfirdaus/compose-typescript",
+      "license": "Apache-2.0",
+      "category": "development",
+      "keywords": ["compose-typescript", "migration", "react"],
+      "skills": ["./"]
     }
   ]
 }

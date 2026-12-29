@@ -42,6 +42,8 @@ export interface DataTableLabels {
   copy: string;
   copied: string;
   details: (row: string) => string;
+  /** The heading above the buttons for row details. Defaults to `details` with the table caption. */
+  detailsHeader?: string;
   resize: (column: string) => string;
   /** The menu in the head of a column, e.g. "Options of Price". This and all below are only needed where columns have one. */
   columnMenu?: (column: string) => string;

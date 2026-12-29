@@ -107,6 +107,12 @@ class TextEditor {
 }
 
 /** The field itself, without a label or border. */
+/** Nobody chose what has the focus. The router puts it on <main> when a page opens, and a click beside everything does so later. */
+const isFocusFree = (): boolean => {
+  const { activeElement, body } = document;
+  return !activeElement || activeElement === body || activeElement.matches("main[tabindex='-1']");
+};
+
 export const TextInput = (p: TextInputProps): void => {
   const own = rememberElementRef<TextElement>();
   const ref: ElementRef<TextElement> = p.inputRef ?? own;
@@ -125,7 +131,7 @@ export const TextInput = (p: TextInputProps): void => {
 
   DisposableEffect(ref, () => {
     // Someone may have started somewhere else while the page was loading.
-    if (p.autofocus && (!document.activeElement || document.activeElement === document.body || document.activeElement.closest("dialog"))) ref.current?.focus();
+    if (p.autofocus && (isFocusFree() || document.activeElement!.closest("dialog"))) ref.current?.focus();
   });
   // Browsers move the caret to the start when dots become characters.
   const before = remember(() => ({ type }));

@@ -10,7 +10,7 @@ export default createApp({
   pages: import.meta.glob("./pages/**/*.ts"),
   layout: (page) => UiLayout(page),
   error: (_error, retry) => ErrorPage(SITE, retry),
-  site: { name: "Compose UI for Compose TypeScript", url: import.meta.env.VITE_SITE_URL },
+  site: { name: "Compose UI for Compose TypeScript", url: import.meta.env.VITE_SITE_URL, image: "/share/ui.png" },
   theme: composeUiTheme(),
   themes: [composeUiDocsTheme],
 });

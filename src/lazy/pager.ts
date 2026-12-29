@@ -1,3 +1,4 @@
+import { SCROLLS_SIDEWAYS } from "../style/modifier/scroll-sideways.ts";
 import { key } from "../runtime/composer.ts";
 import { DisposableEffect } from "../runtime/effects.ts";
 import { remember } from "../runtime/remember.ts";
@@ -49,7 +50,7 @@ const PagerFrame = (p: PagerProps, isVertical: boolean, content: (page: number) 
       "scroll-snap-type": `${isVertical ? "y" : "x"} mandatory`, "scrollbar-width": "none", "overscroll-behavior": "contain",
       ...(spacing && { gap: spacing }),
       ...(contentPadding !== undefined && { [`padding-${side}`]: px(contentPadding), [`scroll-padding-${side}`]: px(contentPadding) }),
-    }).attach(state.attachment(isVertical)).focus((m) => m.css({ "outline-offset": "-2px" })).then(p.modifier),
+    }).attrs({ [SCROLLS_SIDEWAYS]: isVertical ? undefined : "" }).attach(state.attachment(isVertical)).focus((m) => m.css({ "outline-offset": "-2px" })).then(p.modifier),
     attrs: { "data-k-pager": "", role: "region", "aria-label": label, tabindex: 0 },
     on: {
       keydown: (e) => {

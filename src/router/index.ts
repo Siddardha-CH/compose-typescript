@@ -4,6 +4,6 @@ export { rememberNavigationBlocker, type NavigationBlocker } from "./navigation-
 export { publicUrl } from "./urls.ts";
 export {
   notFound, redirect, type CookieOptions, type Cookies, type LoadContext, type PageMeta, type PageMetaBuilder, type PageProps,
-  type PageRendering, type Params, type ServerLoadContext,
+  type PageRendering, type Params, type ServerLoadContext, type SitemapPath, type SitemapPaths,
 } from "./page.ts";
 export type { RouteMatch } from "./routes.ts";

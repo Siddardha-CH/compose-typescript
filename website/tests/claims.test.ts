@@ -53,6 +53,20 @@ test("docs/compose: what is missing is really missing", () => {
   expect("layout" in main.Modifier).toBe(false);
 });
 
+test("docs/compose: every name on the right side of the table exists", async () => {
+  const { library } = await import("../src/library.ts");
+  const { blocks } = library.articleOf("/docs/compose")!;
+  const start = blocks.findIndex((block) => block.kind === "heading" && block.id === "names-that-changed");
+  const table = blocks.slice(start).find((block) => block.kind === "table")!;
+  // "Button" out of `Button({ variant })`. Names after a dot belong to an object, and texts in quotes are values.
+  const names = table.rows.flatMap((row) => row[1]).flatMap((part) => (typeof part === "object" && part.kind === "code" ? [part.text] : []))
+    .flatMap((code) => code.replace(/"[^"]*"/g, "").match(/(?<![.\w])(?:[A-Z]\w*|\w+(?=\())/g) ?? []);
+  // The app makes stringResource() with createStringResources().
+  const known = new Set(["stringResource", ...api.map((entry) => entry.name)]);
+  expect(names.length).toBeGreaterThan(20);
+  expect(names.filter((name) => !known.has(name))).toEqual([]);
+});
+
 test("docs/styling: every method in the table exists", async () => {
   const { library } = await import("../src/library.ts");
   const table = library.articleOf("/docs/styling")!.blocks.find((block) => block.kind === "table")!;

@@ -1,4 +1,5 @@
 import type { BringIntoViewRequester } from "./bring-into-view.ts";
+import { SCROLLS_SIDEWAYS } from "./scroll-sideways.ts";
 import type { ScrollState } from "./scroll-state.ts";
 import { AlignValue, type Alignment } from "../arrangement.ts";
 import { px, type Sides, type Size } from "./units.ts";
@@ -15,7 +16,8 @@ export class PlacementModifier extends AppearanceModifier {
    * something in it that can have the focus. For a box of only text, add focusable() and a label.
    */
   verticalScroll(state?: ScrollState) { return this.css({ "overflow-y": "auto" }).attachIf(state?.attachment("vertical")); }
-  horizontalScroll(state?: ScrollState) { return this.css({ "overflow-x": "auto" }).attachIf(state?.attachment("horizontal")); }
+  /** Give the children a width, or `css({ "flex-shrink": "0" })`, when a Row should not make them narrower first. */
+  horizontalScroll(state?: ScrollState) { return this.css({ "overflow-x": "auto" }).attr(SCROLLS_SIDEWAYS, "").attachIf(state?.attachment("horizontal")); }
   bringIntoViewRequester(requester: BringIntoViewRequester) { return this.attach(requester.attachment); }
 
   position(v: "relative" | "absolute" | "fixed" | "sticky", inset: Omit<Sides, "horizontal" | "vertical"> = {}) {

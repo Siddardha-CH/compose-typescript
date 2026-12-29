@@ -1,6 +1,7 @@
 import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { SERVER_BUNDLE } from "./server-file.js";
 import { describeError } from "./error-place.js";
 
 const SERVER_FILES = fileURLToPath(new URL("./server/", import.meta.url));
@@ -9,7 +10,7 @@ const SERVER_FILES = fileURLToPath(new URL("./server/", import.meta.url));
 export const serverDirOf = (config) => `${resolve(config.root, config.build.outDir)}-server`;
 
 /** Bundles the app for the server so image and font URLs match the browser bundle exactly. */
-const bundleForServer = async (config, entry, plugins) => {
+const bundleForServer = async (config, plugins) => {
   const { build } = await import("vite");
   const folder = join(config.root, "node_modules/.compose-typescript");
   await mkdir(folder, { recursive: true });
@@ -23,11 +24,11 @@ const bundleForServer = async (config, entry, plugins) => {
     logLevel: "error",
     publicDir: false,
     build: {
-      ssr: join(config.root, entry), outDir, emptyOutDir: true, copyPublicDir: false,
+      ssr: true, outDir, emptyOutDir: true, copyPublicDir: false,
       // For the places in error messages. It is not kept.
       sourcemap: true,
       // One file: edge runtimes often cannot load more code later.
-      rollupOptions: { output: { entryFileNames: "app.mjs", codeSplitting: false } },
+      rollupOptions: { input: { app: SERVER_BUNDLE }, output: { entryFileNames: "app.mjs", codeSplitting: false } },
     },
     ssr: { noExternal: true },
   });
@@ -39,9 +40,10 @@ const bundleForServer = async (config, entry, plugins) => {
 };
 
 const loadApp = async (outDir, entry) => {
-  const { default: app } = await import(pathToFileURL(join(outDir, "app.mjs")).href);
+  const { default: app, server } = await import(pathToFileURL(join(outDir, "app.mjs")).href);
   if (!app?.renderPage) throw new Error(`${entry} needs "export default createApp({ ... })".`);
-  return app;
+  if (server !== null && !server?.handle) throw new Error('src/server.ts needs "export default createServer({ ... })".');
+  return { app, server };
 };
 
 const explain = async (config, what, work) => {
@@ -87,11 +89,11 @@ const redirectPage = (target) => {
  * a single shell for apps that render in the browser; a request handler when pages are made per request; and what
  * makes the app installable.
  */
-export const writeSite = async (config, { entry, lazyCode, plugins, pwa }) => {
+export const writeSite = async (config, { entry, lazyCode, plugins, pwa, report }) => {
   const outDir = resolve(config.root, config.build.outDir);
   const written = await readFile(join(outDir, "index.html"), "utf8");
   await prepareServerDir(serverDirOf(config));
-  const bundle = await bundleForServer(config, entry, plugins);
+  const bundle = await bundleForServer(config, plugins);
   // Bun does not have this value.
   const hadSourceMaps = process.sourceMapsEnabled ?? false;
   process.setSourceMapsEnabled(true);
@@ -104,7 +106,10 @@ export const writeSite = async (config, { entry, lazyCode, plugins, pwa }) => {
   };
 
   try {
-    const app = await loadApp(bundle, entry);
+    const { app, server } = await loadApp(bundle, entry);
+    const writeSiteFiles = async (urls) => {
+      for (const [name, content] of Object.entries(app.siteFiles(urls))) await write(name, content);
+    };
     const caught = [];
     app.setErrorLog((error) => caught.push(error));
     /** A page with parts that load later is composed more than once, so the same error can come up again. */
@@ -123,16 +128,21 @@ export const writeSite = async (config, { entry, lazyCode, plugins, pwa }) => {
       texts: Object.fromEntries(routes.map(({ pattern, file }) => [pattern, lazyCode.textsOfPage(moduleOf(file))])),
     };
     const shell = app.renderShell(files);
-    const hasServer = routes.some((r) => r.rendering === "server");
+    const hasServer = server !== null || routes.some((r) => r.rendering === "server");
+    await server?.check(app);
 
     if (routes.every((r) => r.rendering === "browser")) {
-      await write("index.html", app.fillTemplate(template, shell));
-      return await pwa?.write({ app, routes, files, shell: config.base });
+      const html = app.fillTemplate(template, shell);
+      await write("index.html", html);
+      await writeSiteFiles();
+      if (hasServer) await writeServer(config, bundle, files);
+      await pwa?.write({ app, routes, files, shell: config.base });
+      return await report?.write({ routes, files, pages: [], shell: html });
     }
 
     const { urls, skipped } = await explain(config, "Could not read the pages", () => app.listPages());
     const exported = [];
-    const findable = [];
+    const made = [];
     for (const url of urls) {
       const payload = await forPage(config, url, () => app.loadPayload(url));
       if (payload.status === 404) {
@@ -147,7 +157,9 @@ export const writeSite = async (config, { entry, lazyCode, plugins, pwa }) => {
       }
       const page = await forPage(config, url, () => app.renderPage(url, payload, files));
       warnAboutFallbacks(url);
-      await write(join(folder, "index.html"), app.fillTemplate(template, page));
+      const html = app.fillTemplate(template, page);
+      await write(join(folder, "index.html"), html);
+      if (report) made.push({ url, html });
       if (page.hasData) await write(join(folder, "data.json"), JSON.stringify(payload));
       exported.push(url);
       if (!page.noindex) findable.push(url);
@@ -165,19 +177,20 @@ export const writeSite = async (config, { entry, lazyCode, plugins, pwa }) => {
     }
     // Vite left its own index.html behind; without a page of that address it would hide the one made by the server.
     if (!urls.includes("/")) await rm(join(outDir, "index.html"), { force: true });
-    for (const [name, content] of Object.entries(app.siteFiles(findable))) await write(name, content);
+    await writeSiteFiles(urls);
 
     for (const pattern of skipped) {
       const { rendering } = routes.find((r) => r.pattern === pattern);
       if (rendering === "export") config.logger.warn(`  Skipped: ${pattern} has no staticPaths()`);
     }
     const needsFallback = !hasServer && skipped.some((pattern) => routes.find((r) => r.pattern === pattern).rendering === "browser");
-    if (hasServer) await writeServer(config, bundle, files);
+    if (hasServer) await writeServer(config, bundle, { ...files, exported });
     if (needsFallback) {
       await write("200.html", app.fillTemplate(template, shell));
       config.logger.warn("  Some pages render in the browser for addresses that are not known here. Let the host answer those with 200.html.");
     }
     await pwa?.write({ app, routes, files, exported, ...(needsFallback && { shell: `${config.base}200.html` }) });
+    await report?.write({ routes, files, pages: made, shell: shell && app.fillTemplate(template, shell) });
   } finally {
     process.setSourceMapsEnabled(hadSourceMaps);
     await rm(bundle, { recursive: true, force: true });

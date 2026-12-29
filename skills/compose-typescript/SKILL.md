@@ -3,12 +3,12 @@ name: compose-typescript
 description: How to write apps with compose-typescript, a TypeScript web framework in the style of Jetpack Compose, with its design systems Compose UI and Compose Material. Use this skill before writing, changing, or fixing any code in a project that has compose-typescript in package.json or imports from it, for pages, forms, tables, charts, dialogs, themes, dark mode, ViewModels, tests, and packages of components, even when the request only says "add a page" or "make a button". The framework looks like React, Kotlin, or Material UI but is none of them, and code from memory does not run.
 license: Apache-2.0
 metadata:
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # compose-typescript
 
-For version 0.2. Compare with `node_modules/compose-typescript/package.json`. If the first two numbers differ, read `node_modules/compose-typescript/skills/compose-typescript/SKILL.md` instead of this file: the package brings the skill that fits it. If there is none, the project has version 0.1, where every component comes from `compose-typescript`, and this skill does not fit.
+For version 0.3. Compare with `node_modules/compose-typescript/package.json`. If the first two numbers differ, read `node_modules/compose-typescript/skills/compose-typescript/SKILL.md` instead of this file: the package brings the skill that fits it. If there is none, the project has version 0.1, where every component comes from `compose-typescript`, and this skill does not fit.
 
 Interfaces are plain functions that call each other. There is no JSX, no `return` of elements, no hooks from React, and no CSS files. A Vite plugin does the work of the Compose compiler, and the result is HTML and CSS.
 
@@ -55,16 +55,16 @@ export default GuestsPage;
 | `compose-typescript/ui` | Compose UI: `Text`, `Button`, `TextField`, ..., `Colors`, `Typography` |
 | `compose-typescript/material` | Compose Material: like Material UI in names and variants |
 | `compose-typescript/ui/charts`, `/material/charts`, `/charts` | charts, with the look of one or without |
-| `/ui/date`, `/ui/files`, `/ui/video`, `/date`, `/network`, `/testing`, ... | one entry per topic |
+| `/ui/date`, `/ui/files`, `/ui/video`, `/date`, `/network`, `/testing`, `/server`, ... | one entry per topic |
 
 Use the design system that the project already imports, and do not mix two. Both have a `Button`, with other options.
 
 ## Look a name up before you use it
 
-`references/api/` has every public name with its options, one file per import: `ui-date.md` is `compose-typescript/ui/date`, `framework.md` is `compose-typescript`. The files are long, so search and do not read them. Every line begins with its name. Run this in the folder of this skill:
+`references/api/` has every public name with its options, one file per import: `ui-date.md` is `compose-typescript/ui/date`, `framework.md` is `compose-typescript`. The files are long, so search and do not read them. Every line begins with its name, or with `type` and the name. Run this in the folder of this skill:
 
 ```bash
-grep -rE "^(TextField|Table|Modifier.padding)\b" references/api   # options of names you know
+grep -rE "^(type )?(TextField|Table|Modifier.padding)\b" references/api   # options of names you know
 grep -rioE "^[a-z.]*(date|calendar)[a-z]*\(" references/api        # which names there are
 ```
 

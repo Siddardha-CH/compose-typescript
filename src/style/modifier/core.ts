@@ -1,6 +1,7 @@
 import type { Attachment, ElementRef, HostProps } from "../../host/types.ts";
 import { withObserver } from "../../runtime/state.ts";
 import { currentRegistry, type Condition } from "../css-registry.ts";
+import { SCROLLS_SIDEWAYS, SIDEWAYS_CSS } from "./scroll-sideways.ts";
 import { includesProperty, isShorthand } from "../shorthands.ts";
 
 type Handler = (event: any) => void;
@@ -193,6 +194,7 @@ export class ModifierCore {
   toProps(): Required<Pick<HostProps, "classes" | "style" | "attrs" | "on">> & Pick<HostProps, "ref" | "attachments"> {
     const registry = currentRegistry();
     const { decls, inline, live, attributes, events, attachments, ref } = this.data;
+    if (attributes.has(SCROLLS_SIDEWAYS)) registry.addWidgetCss("scroll-x", SIDEWAYS_CSS);
     const classes: string[] = [];
     let hasDisabledLook = false;
     for (const k of decls.keys()) hasDisabledLook ||= k.startsWith("disabled|");

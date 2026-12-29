@@ -80,6 +80,8 @@ export interface PwaOptions {
 export interface ComposeTsOptions {
   /** Module that calls createApp(). Defaults to "/src/main.ts". */
   entry?: string;
+  /** Module that calls createServer(), with API routes and middleware. Used when the file is there. Defaults to "/src/server.ts". */
+  server?: string;
   /** Write the HTML of the site, and the request handler, on `vite build`. Defaults to true. */
   prerender?: boolean;
   pwa?: PwaOptions;
@@ -90,6 +92,16 @@ export interface ComposeTsOptions {
    * Defaults to true.
    */
   devPanel?: boolean;
+  /**
+   * After a build, says what each page downloads and which part brings the most, compared with the report before. All of it is in
+   * `dist-report.json`. Defaults to false.
+   */
+  bundleReport?: boolean;
+  /**
+   * For a site with a server part on a host that runs functions. The build also writes `.vercel/output`, `.netlify/v1/functions`, or
+   * `dist-server/wrangler.json`. Not needed for a program of your own, and not when every page is exported.
+   */
+  deployTo?: "vercel" | "netlify" | "cloudflare";
 }
 declare const composeTs: (options?: ComposeTsOptions) => Plugin[];
 export default composeTs;

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  BringIntoViewRequester, Box, Column, Modifier, ScrollState, flushSync, mutableStateOf, nestedScroll, onGloballyPositioned, onSizeChanged,
+  BringIntoViewRequester, Box, Column, HorizontalPager, LazyRow, rememberPagerState, Modifier, ScrollState, flushSync, mutableStateOf, nestedScroll, onGloballyPositioned, onSizeChanged,
   rememberScrollState, renderComposable, renderToString, type Composition,
 } from "../src/framework.ts";
 import { Text } from "../src/ui/index.ts";
@@ -67,6 +67,16 @@ describe("ScrollState", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect([done, state.value]).toEqual([true, 400]);
     await state.animateScrollTo(400);
+  });
+
+  it("what scrolls sideways says so, and only then a page has the rules for it", () => {
+    const rules = "[data-k-scroll-x]{max-width:100%}";
+    for (const content of [() => Box({ modifier: Modifier.horizontalScroll() }), () => LazyRow({}, () => {}), () => HorizontalPager({ state: rememberPagerState({ pageCount: 1 }), label: "Pages" }, () => {})]) {
+      const { css, html } = renderToString(content);
+      expect(css).toContain(rules);
+      expect(html).toContain("data-k-scroll-x");
+    }
+    expect(renderToString(() => Box({ modifier: Modifier.verticalScroll() })).css).not.toContain("scroll-x");
   });
 
   it("the forms without a state are unchanged, and a start position waits for the element", () => {

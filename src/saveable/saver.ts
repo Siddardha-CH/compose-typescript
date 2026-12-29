@@ -1,5 +1,6 @@
 import { isMutableState, mutableStateOf, type MutableState } from "../runtime/state.ts";
-import { isStateList, toMutableStateList } from "../runtime/state-list.ts";
+import { toMutableStateList } from "../runtime/state-list.ts";
+import { isStateList } from "../runtime/state-list-internals.ts";
 import { SnapshotStateMap, toMutableStateMap } from "../runtime/state-map.ts";
 import { SnapshotStateSet, toMutableStateSet } from "../runtime/state-set.ts";
 

@@ -8,7 +8,7 @@ export default createApp({
   pages: import.meta.glob("./pages/**/*.ts"),
   layout: (page) => FrameworkLayout(page),
   error: (_error, retry) => ErrorPage(SITE, retry),
-  site: { name: "Compose TypeScript", url: import.meta.env.VITE_SITE_URL },
+  site: { name: "Compose TypeScript", url: import.meta.env.VITE_SITE_URL, image: "/share/framework.png" },
   theme,
   themes,
 });

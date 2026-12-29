@@ -1,3 +1,4 @@
+import { SCROLLS_SIDEWAYS } from "../style/modifier/scroll-sideways.ts";
 import type { Attachment } from "../host/types.ts";
 import { remember } from "../runtime/remember.ts";
 import { rememberSaveableStateHolder } from "../saveable/state-holder.ts";
@@ -136,4 +137,4 @@ export const box = (axis: "vertical" | "horizontal"): ModifierChain =>
   Modifier.fillMaxWidth().attr("tabindex", 0).focus((m) => m.css({ "outline-offset": "-2px" })).css({
     "overscroll-behavior": "contain", position: "relative",
     ...(axis === "vertical" ? { display: "flex", "flex-direction": "column", "overflow-y": "auto" } : { "overflow-x": "auto" }),
-  });
+  }).attrs({ [SCROLLS_SIDEWAYS]: axis === "horizontal" ? "" : undefined });

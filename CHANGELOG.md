@@ -1,15 +1,59 @@
 # Changes
 
-What may change in which version: [Versions](https://ahmadnathanfirdaus.github.io/compose-typescript/docs/versions). Every change that needs your hand is in [Moving from 0.1](https://ahmadnathanfirdaus.github.io/compose-typescript/docs/moving-from-0-1).
+What may change in which version: [Versions](https://ahmadnathanfirdaus.github.io/compose-typescript/docs/versions). What needs your hand is in [From 0.2 to 0.3](https://ahmadnathanfirdaus.github.io/compose-typescript/docs/versions#from-0-2-to-0-3) and [Moving from 0.1](https://ahmadnathanfirdaus.github.io/compose-typescript/docs/moving-from-0-1).
 
 ## Next
 
+### Added
+
+- With `site.rss`, the build writes `rss.xml` and adds a link to it in the head of each page.
+- `site.robots.disallow` lists paths that crawlers should skip. The build adds the base path to each one in `robots.txt`.
+
+## 0.3.0
+
+A server part for your app: forms, API routes, middleware, sessions, and passkeys. Values can stay in the browser, and a build is ready for Vercel, Netlify, and Cloudflare.
+
+Thanks to [Siddardha-CH](https://github.com/Siddardha-CH), [Pybsama](https://github.com/Pybsama), [haseemajaz](https://github.com/haseemajaz), and [ihprokinguni2042-crypto](https://github.com/ihprokinguni2042-crypto), who sent repairs and the guide for people from React.
+
+### What to look at in your code
+
+No name went away. [From 0.2 to 0.3](https://ahmadnathanfirdaus.github.io/compose-typescript/docs/versions#from-0-2-to-0-3) lists the few places where a project may notice something.
+
+### Added
+
+- `createSessions()` in `compose-typescript/server` remembers who is signed in.
+- Passkeys: `passkeyRoute()` for the server, and `addPasskey()` and `signInWithPasskey()` in `compose-typescript/passkeys`. `createPasskeys()` in `compose-typescript/passkeys/server` does the same in a server of your own.
+- `router.refresh()` gets the data of a page again.
+- `composeTs({ deployTo: "vercel" })`, `"netlify"`, or `"cloudflare"` writes what these hosts expect of a site with a server part.
+- `export const sitemap = false` keeps a page out of `sitemap.xml`, and a function lists the addresses of a page that is made per request.
+- `rateLimit()` and `createRateLimiter()`, and `contentSecurityPolicy()`, in `compose-typescript/server`. `load()`, actions, and routes know the `clientAddress` of the visitor; behind a proxy, set `TRUST_PROXY=1`.
+- `router.back()` goes to the page before this one, and to a page of your choice for people who opened this one through a link.
+- `rememberViewModel(id, () => new TaskViewModel(id))`: with another `id`, the ViewModel is cleared and made anew.
+- `compose-typescript/storage` with `storedStateOf()`: a state that is still there after the browser was closed. It follows other tabs, checks what it reads, converts old values, and works in memory when the browser refuses. `clearStoredState()` forgets everything when somebody signs out. `storedMapOf()` keeps many or large values, such as pictures.
+- `src/server.ts` with `createServer()` from `compose-typescript/server`: API routes in `src/api` with `apiRoute()`, and `middleware()` before pages and routes, with values for `load()` through `requestValueOf()`. Changes from other websites are refused. The build fails when middleware is on a page that never reaches the server, and when code of the server is used in the browser.
+- A page with `rendering = "server"` can take its forms: `export const actions = { send: formAction(contact, async (values) => { ... }) }`, and `rememberPageForm("send", contact)` in the page. They work without JavaScript, both sides check the same rules, and forms from other websites are refused.
+- `composeTs({ bundleReport: true })` says after a build what each page downloads, which part brings the most, and what changed since the report before.
+- Two skills for AI assistants, `convert-from-jetpack-compose` and `convert-from-react`, convert a project one screen at a time.
+- The page Coming from Compose has a whole screen in Kotlin and in TypeScript, and says what takes the place of NavHost, Retrofit, Room, and Hilt.
+- A Coming from React guide compares the same screen and maps familiar React APIs to Compose TypeScript.
+
+### Changed
+
+- The start file of every app is about 0.8 kB smaller. The code of `mutableStateListOf` is only in apps that have such a list, and a build has no polyfill for `modulepreload` anymore: it asked for files that the page asks for at the same moment. `build.modulePreload` brings it back.
+
 ### Repaired
 
+- Compose UI `Slider` was only as wide as its label inside a `Column` when it had `...form.field("volume")` or a `supportingText`.
+- TypeScript did not know that nothing runs after `redirect()` and `notFound()`.
+- `Modifier.horizontalScroll()`, `LazyRow`, and `HorizontalPager` could not scroll inside a `Column` or a `Box`, and made the page too wide. They now take the room that there is.
+- `Rules.required()` let a number pass that is `NaN`.
+- `autofocus` of a field that appears did nothing after a click beside the controls, when the page had been opened through a link.
+- `keepFocusInside()` lost the focus when a row with `animateItem()` was removed. The next row gets it now, as without the animation.
+- Screen readers now have a heading for the column of row details buttons. Set `labels.detailsHeader` to give it a name, or the table uses `labels.details` with its caption.
 - A data table with local paging and offered page sizes that do not include 20, such as `[10, 25, 50]`, began with 20 rows. It now begins with the first offered size, unless `initialPageSize` was given.
 - A test of an app could fail with `window is not defined` when it ended right after a drag or a long press.
 - Only pages in `en` and `id` had an `og:locale`. A language with a country, such as `pt-BR`, has one now, and `site: { ogLocales: { ja: "ja_JP" } }` names it for the others.
-- The sitemap listed pages whose `meta()` says `noindex`, addresses that only redirect, and pages whose `load()` found nothing. It leaves them out now, also as an alternate of the other languages. For a page made per request, `noindex` still has to be in a plain `meta` object.
+- Compose Material `Pagination` shows fewer numbers when a narrow row would push the next arrow onto a second line. An explicit `siblingCount` still applies at every width.
 
 ## 0.2.1
 

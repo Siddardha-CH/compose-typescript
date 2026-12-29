@@ -24,7 +24,7 @@
 | The frame of an app | `Scaffold` with `TopAppBar`; with a menu for all widths `NavigationSuiteScaffold` |
 | Dates | `DatePickerField` from `compose-typescript/ui/date`. Values are texts: `"2026-12-26"` |
 
-There is no icon set. Use the path of an SVG: `Icon("M5 12h14", { size: 20 })`.
+There is no icon set. Use the path of an SVG: `Icon("M5 12h14", { size: 20 })`. It is drawn as a line. A path that is made to be filled, such as those of Material Symbols, also needs `modifier: Modifier.css({ fill: "currentColor", stroke: "none" })` and its own `viewBox`.
 
 ## Dialogs and messages
 

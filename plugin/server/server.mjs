@@ -6,7 +6,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assetsDir, base, publicDir } from "./files.mjs";
 import { handler } from "./handler.mjs";
-import { sendResponse, toRequest } from "./node-http.mjs";
+import { clientAddressOf, sendResponse, toRequest } from "./node-http.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL(publicDir, import.meta.url)));
 const TYPES = {
@@ -16,6 +16,9 @@ const TYPES = {
   ".txt": "text/plain; charset=utf-8", ".xml": "application/xml", ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg",
   ".pdf": "application/pdf", ".wasm": "application/wasm",
 };
+
+/** How many proxies stand in front, such as a load balancer: TRUST_PROXY=1. */
+const PROXIES = Number(process.env.TRUST_PROXY ?? 0);
 
 const findFile = async (address) => {
   let path;
@@ -70,7 +73,7 @@ const server = createServer(async (req, res) => {
     const found = isReading && (await findFile(req.url));
     if (found) return sendFile(found, req, res);
     const { request, abort } = toRequest(req, { origin: process.env.ORIGIN });
-    await sendResponse(await handler(request), res, abort);
+    await sendResponse(await handler(request, { clientAddress: clientAddressOf(req, PROXIES) }), res, abort);
   } catch (error) {
     console.error(error);
     if (!res.headersSent) res.statusCode = error instanceof TypeError ? 400 : 500;

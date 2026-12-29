@@ -38,7 +38,20 @@ Two more ways do not need the framework to be installed:
 
 > These two bring the newest version from GitHub. The skill says which version it is for, and sends the assistant to the one in `node_modules` when your project has another.
 
-## What is in it
+## Convert a project
+
+Two more skills convert a project that you have, one screen at a time. They say what has no counterpart before they begin, and compare the result with the original.
+
+| From | Skill |
+|---|---|
+| Kotlin and Jetpack Compose | `convert-from-jetpack-compose` |
+| React, also with Next.js or Tailwind | `convert-from-react` |
+
+They come along with the commands above. In a project with only `AGENTS.md`, say which file to read, for example `node_modules/compose-typescript/skills/convert-from-react/SKILL.md`.
+
+> Converted code still belongs to the license of its source. The skills check that first.
+
+## What is in the first skill
 
 | File | About |
 |---|---|

@@ -1,4 +1,6 @@
 /** Contract between files in the pages folder and the framework. */
+import type { RequestValue } from "./request-values.ts";
+
 export type Params = Record<string, string>;
 
 export interface LoadContext {
@@ -33,6 +35,29 @@ export interface ServerLoadContext extends LoadContext {
   cookies: Cookies;
   /** Status and headers of the answer. Fixed once a page with `streaming` has started to send. */
   response: { status: number; headers: Headers };
+  /** What middleware of src/server.ts found out: `get(CurrentUser)`. See requestValueOf(). */
+  get: <T>(value: RequestValue<T>) => T;
+  /** The IP address of the visitor, for limits. null when the host does not tell. Behind a proxy, set TRUST_PROXY. */
+  clientAddress: string | null;
+}
+/** What came back with a form that was not taken. */
+export interface PostedForm {
+  /** Its name in `actions`. */
+  action: string;
+  values: unknown;
+  /** By path. "" is for the form as a whole. */
+  errors: Record<string, string>;
+}
+/** Made with formAction(). */
+export interface PageAction {
+  maxBytes(context: Pick<LoadContext, "locale" | "params">): number;
+  /** null when everything went well. */
+  run(data: FormData, context: ServerLoadContext): Promise<Omit<PostedForm, "action"> | null>;
+}
+/** What rememberPageForm() gets back. Neither of them: it was taken. */
+export interface ActionAnswer {
+  errors?: Record<string, string>;
+  redirect?: string;
 }
 type Loader = (context: any) => unknown;
 type LoadedData<L> = L extends (...args: any[]) => infer R ? Awaited<R> : undefined;
@@ -75,6 +100,11 @@ export interface PageModule {
    * the browser. The plugin replaces it with `true` in the browser bundle.
    */
   load?: Loader | true;
+  /**
+   * What the forms of a "server" page do, by name: `actions = { send: formAction(contact, async (values) => { ... }) }`. Like load(), they
+   * never get into the browser. See rememberPageForm().
+   */
+  actions?: Record<string, PageAction> | true;
   /** Cache-Control of a "server" page. Defaults to "private, no-cache", so nothing personal ends up in a shared cache. */
   cacheControl?: string;
   /**
@@ -86,7 +116,15 @@ export interface PageModule {
   Placeholder?: (props: PageProps<any>) => void;
   /** Required for dynamic routes so they can be exported to HTML. */
   staticPaths?: ((context: { locale: string; signal: AbortSignal }) => Params[] | Promise<Params[]>) | true;
+  /**
+   * `false` keeps the page out of sitemap.xml. A page with a name in brackets and `rendering = "server"` lists its addresses here, and
+   * sitemap.xml is then made when a search engine asks for it.
+   */
+  sitemap?: SitemapPaths | false | true;
 }
+/** `lastModified` is a day such as "2026-12-28", or a time in the ISO format. */
+export interface SitemapPath { params: Params; lastModified?: string }
+export type SitemapPaths = (context: { locale: string; signal: AbortSignal }) => SitemapPath[] | Promise<SitemapPath[]>;
 
 /** Data for one page, embedded in its HTML or stored as data.json. */
 export interface PagePayload {
@@ -94,15 +132,18 @@ export interface PagePayload {
   status: 200 | 404 | 500;
   data?: unknown;
   layout?: unknown;
-  /** load() called redirect(). */
+  /** The visitor sent a form that was not taken. */
+  form?: PostedForm;
+  /** load() or an action called redirect(). */
   redirect?: string;
   /** Only for the browser that asked for the page itself. */
   redirectStatus?: number;
 }
 
 export class NotFoundError extends Error {}
+// The types are written on the names, because only then TypeScript knows that nothing after a call runs.
 /** Call inside load() when the data does not exist, to show the 404 page. */
-export const notFound = (): never => {
+export const notFound: () => never = () => {
   throw new NotFoundError("Page not found");
 };
 
@@ -115,7 +156,7 @@ export class RedirectError extends Error {
  * Call inside load() to send the visitor elsewhere: a path within the site ("/sign-in", in the language of the page)
  * or a full address. Check addresses that come from the visitor first, or others can use the site to send people away.
  */
-export const redirect = (href: string, status: 301 | 302 | 303 | 307 | 308 = 302): never => {
+export const redirect: (href: string, status?: 301 | 302 | 303 | 307 | 308) => never = (href, status = 302) => {
   // Browsers drop tabs and line breaks, which makes "//elsewhere" out of "/<tab>/elsewhere".
   if (!/^(\/(?![/\\])|https?:\/\/)[^\t\r\n]*$/i.test(href)) throw new Error(`redirect() needs a path such as "/sign-in" or a full address, not "${href}"`);
   throw new RedirectError(href, status);

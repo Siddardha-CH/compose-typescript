@@ -1,3 +1,4 @@
+import { internals } from "./state-list-internals.ts";
 import { Source } from "./state.ts";
 
 /**
@@ -17,15 +18,9 @@ export interface SnapshotStateList<T> extends Array<T> {
   clear(): void;
 }
 
-interface Internals {
-  items: unknown[];
-  source: Source;
-}
 type Method = (this: unknown[], ...args: any[]) => unknown;
 
-/** From the proxy the user holds to its plain array. */
-const internals = new WeakMap<object, Internals>();
-const of = (list: unknown[]): Internals => internals.get(list)!;
+const of = (list: unknown[]) => internals.get(list)!;
 
 /** Methods run on the plain array, so a loop costs one tracked read instead of one per item. */
 const methods: Record<PropertyKey, Method> = Object.create(null);
@@ -188,9 +183,3 @@ export const toMutableStateList = <T>(items: Iterable<T>): SnapshotStateList<T> 
 };
 
 export const mutableStateListOf = <T>(...items: T[]): SnapshotStateList<T> => toMutableStateList(items);
-
-/** For tools: the array behind a list, and what tells its readers. */
-export const internalsOf = (list: object): { readonly items: readonly unknown[]; readonly source: Source } | undefined => internals.get(list);
-
-export const isStateList = (value: unknown): value is SnapshotStateList<unknown> =>
-  typeof value === "object" && value !== null && internals.has(value);

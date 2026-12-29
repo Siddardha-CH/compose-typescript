@@ -49,6 +49,23 @@ describe("keepFocusInside", () => {
     expect(await remove("a")).toBe("list");
   });
 
+  it("does not wait for an item that is only shown until it has faded out", async () => {
+    list();
+    $("#b").focus();
+    const item = $("#b").parentElement!;
+    items.value = ["a", "c"];
+    flushSync();
+    // What animateItem() does, right after the list has changed.
+    item.setAttribute("data-k-leaving", "");
+    item.inert = true;
+    $("#list").append(item);
+    await settle();
+    expect(document.activeElement!.id).toBe("c");
+    item.remove();
+    await settle();
+    expect(document.activeElement!.id).toBe("c");
+  });
+
   it("goes to what took the place of the button", async () => {
     const joined = mutableStateOf(false);
     show(() => Element("div", { modifier: keepFocusInside() }, () => {

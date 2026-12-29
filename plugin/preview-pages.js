@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { sendResponse, toRequest } from "./server/node-http.mjs";
+import { clientAddressOf, sendResponse, toRequest } from "./server/node-http.mjs";
 import { serverDirOf } from "./write-site.js";
 
 /** Makes `vite preview` behave like the real host: pages per request where there are any, and 404.html for unknown addresses. */
@@ -30,7 +30,7 @@ export const servePreviewPages = (server) => {
       try {
         const { handler } = await import(`${pathToFileURL(handlerFile).href}?t=${statSync(handlerFile).mtimeMs}`);
         const { request, abort } = toRequest(req);
-        return await sendResponse(await handler(request), res, abort);
+        return await sendResponse(await handler(request, { clientAddress: clientAddressOf(req) }), res, abort);
       } catch (error) {
         return next(error);
       }

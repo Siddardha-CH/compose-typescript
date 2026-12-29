@@ -303,6 +303,9 @@ rememberLazyListState(initialFirstVisibleItemIndex?: number, initialFirstVisible
 rememberLocale(): string
 rememberMediaQuery(query: string, initial?: boolean): boolean
 rememberNavigationBlocker(enabled: boolean): NavigationBlocker
+rememberPageForm(action: string, definition, options?): PageForm<T, Out>
+rememberPageForm definition: initial: T; except?: readonly FieldPath<NoInfer<T>>[]; maxBytes?: number; rules?: FormRules<NoInfer<T>>; schema?: StandardSchema<any, Out>
+rememberPageForm options: failed?: FormMessage; saveable?: boolean; showErrors?: "leave" | "change" | "submit"; errorSummary?: (errors: readonly { path: string; message: string }[]) => string
 rememberPager(key: unknown, options): Pager<T>
 rememberPager options: source: PagingSource<T>; itemKey: (item: T) => ItemKey; prefetchDistance?: number; initialPage?: CursorPage<T>
 rememberPagerState(options: { pageCount: number; initialPage?: number }): PagerState
@@ -323,7 +326,7 @@ rememberSuggestions options: load: (query: string, signal: AbortSignal) => Promi
 rememberTreeState(options?: { initiallyExpanded?: readonly string[] }): TreeState<T>
 rememberUnsavedChangesBlocker(form: FormState<any, any>): NavigationBlocker
 rememberUpdatedState(value: T): State<T>
-rememberViewModel(create: () => T): T
+rememberViewModel(key1?: unknown, key2?: unknown, key3?: unknown, create: () => T): T
 retain(key1?: unknown, key2?: unknown, key3?: unknown, calculation: () => T, options?: { onRelease?: (value: T) => void }): T
 updateTransition(targetState: S, options?: { label?: string }): Transition<S>
 ```
@@ -367,7 +370,7 @@ Composition.afterCommit(effect: () => void)
 Composition.flush()
 Composition.attempt(g: Group, work?: () => void)
 Composition.cleanupFailed(g: Group, error: unknown)
-Composition.failedLater(g: Group, error: unknown, during: "compose" | "effect" | "event" | "load"): boolean
+Composition.failedLater(g: Group, error: unknown, during: "action" | "compose" | "effect" | "event" | "load" | "request"): boolean
 Composition.dispose()
 CompositionLocal = class (fallback: () => T, isStatic?: boolean)
 CompositionLocal: madeAt, isStatic, current
@@ -513,9 +516,9 @@ LocalDataTableLabels: madeAt, isStatic, current
 LocalDataTableLabels.provides(value): ProvidedValue
 LocalDataTableLabels.provides value: loading?: string; retry?: string; search?: string; results?: (count: number) => string; noMatches?: string; filters?: string; clearFilters?: string; minimum?: string; maximum?: string; any?: string; yes?: string; no?: string; view?: string; columns?: string
 LocalDataTableLabels.provides value: density?: string; comfortable?: string; compact?: string; export?: string; sortBy?: string; ascending?: (column: string) => string; descending?: (column: string) => string; selectRow?: (row: string) => string; selectPage?: string
-LocalDataTableLabels.provides value: selectAll?: (count: number) => string; selected?: (count: number) => string; clearSelection?: string; copy?: string; copied?: string; details?: (row: string) => string; resize?: (column: string) => string; columnMenu?: (column: string) => string
-LocalDataTableLabels.provides value: moveToStart?: string; moveToEnd?: string; columnMoved?: (column: string, position: number, count: number) => string; pinToStart?: string; pinToEnd?: string; unpin?: string; hideColumn?: string; groupBy?: string; ungroup?: string
-LocalDataTableLabels.provides value: groupCount?: (count: number) => string
+LocalDataTableLabels.provides value: selectAll?: (count: number) => string; selected?: (count: number) => string; clearSelection?: string; copy?: string; copied?: string; details?: (row: string) => string; detailsHeader?: string; resize?: (column: string) => string
+LocalDataTableLabels.provides value: columnMenu?: (column: string) => string; moveToStart?: string; moveToEnd?: string; columnMoved?: (column: string, position: number, count: number) => string; pinToStart?: string; pinToEnd?: string; unpin?: string; hideColumn?: string; groupBy?: string
+LocalDataTableLabels.provides value: ungroup?: string; groupCount?: (count: number) => string
 LocalRouter: madeAt, isStatic, current
 LocalRouter.provides(value: T): ProvidedValue
 LocalSelectLabels: madeAt, isStatic, current
@@ -615,6 +618,37 @@ NumberVisualTransformation(options: { locale: string; maximumFractionDigits?: nu
 OffsetConverter: reset
 OffsetConverter.convertToVector(value: { x: number; y: number }): number[]
 OffsetConverter.convertFromVector(vector: number[]): { x: number; y: number; }
+PageForm = class (options, action: string)
+PageForm options: initial: T; rules?: FormRules<NoInfer<T>>; schema?: StandardSchema<any, Out>; onSubmit?: ((values: Out, context: SubmitContext<T>) => SubmitResult | undefined | Promise<SubmitResult | undefined>) | ((values: Out, context: SubmitContext<T>) => void)
+PageForm options: showErrors?: "leave" | "change" | "submit"; errorSummary?: (errors: readonly { path: string; message: string }[]) => string; scope?: FormScope
+PageForm: afterwards, isDone, action, values, errors, error, isValid, isChanged, changes, isSubmitting, isChecking, wrongPaths, errorSummary
+PageForm.submit(): Promise<boolean>
+PageForm.field(path: P): FormFieldProps<ValueAt<T, P>>
+PageForm.info(path: P): FormFieldInfo<ValueAt<T, P>>
+PageForm.list(path: P): FormList<Item<ValueAt<T, P>>>
+PageForm.at(path: P): FieldScope<ValueAt<T, P>>
+PageForm.set(path: P, value: ValueAt<T, P>)
+PageForm.leave(path: string)
+PageForm.validate(paths?: readonly FieldPath<T>[]): Promise<boolean>
+PageForm.setErrors(errors: FormErrors)
+PageForm.reset(values?: T)
+PageForm.markSaved()
+PageForm.updateOptions(options)
+PageForm.updateOptions options: rules?: FormRules<NoInfer<T>>; schema?: StandardSchema<any, Out>; onSubmit?: ((values: Out, context: SubmitContext<T>) => SubmitResult | undefined | Promise<SubmitResult | undefined>) | ((values: Out, context: SubmitContext<T>) => void)
+PageForm.updateOptions options: showErrors?: "leave" | "change" | "submit"; errorSummary?: (errors: readonly { path: string; message: string }[]) => string
+PageForm.save(): SavedForm<T>
+PageForm.load(options: { values: T; touched: readonly string[] }): PageForm<T, Out>
+PageForm.keyIn(scope: string, path: string): string
+PageForm.valueOfKey(key: string): unknown
+PageForm.propsOf(key: string): object
+PageForm.infoOf(key: string): FormFieldInfo<unknown>
+PageForm.scopeOf(key: string): FieldScope<unknown>
+PageForm.listOf(key: string): FormList<unknown>
+PageForm.itemsOf(listKey: string): readonly FormListItem<unknown>[]
+PageForm.indexIn(listKey: string, id: number): number
+PageForm.addItem(listKey: string, item: unknown, index: number)
+PageForm.removeItem(listKey: string, index: number)
+PageForm.moveItem(listKey: string, from: number, to: number)
 Pager = class (options)
 Pager options: scope: PagerScope | AbortSignal; source: PagingSource<T>; itemKey: (item: T) => ItemKey; prefetchDistance?: number; initialPage?: CursorPage<T>; autoStart?: boolean
 Pager: prefetchDistance, items, refreshState, appendState, hasLoaded, hasMore, isEmpty, totalItems, error
@@ -827,6 +861,7 @@ focusGroup(options?): ModifierChain
 focusGroup options: orientation?: "horizontal" | "vertical" | "both"; wrap?: boolean; selectOnFocus?: boolean
 focusProperties(p): ModifierChain
 focusProperties p: canFocus?: boolean; next?: FocusTarget; previous?: FocusTarget; up?: FocusTarget; down?: FocusTarget; left?: FocusTarget; right?: FocusTarget
+formAction(definition: PageFormDefinition<T, Out> | ((context: Pick<ServerLoadContext, "locale" | "params">) => PageFormDefinition<T, Out>), handler: ActionHandler<Out>): PageAction
 holdToRepeat(action: () => boolean): ModifierChain
 infiniteRepeatable(animation: AnimationSpec, options?: { repeatMode?: "restart" | "reverse"; initialStartOffset?: number }): AnimationSpec
 initialsOf(name: string, count?: 1 | 2): string
@@ -936,6 +971,7 @@ widgetCss(name: string, rules: string[]): () => void
 ## Types
 
 ```text
+type ActionHandler = (values: Out, context: ServerLoadContext) => SubmitResult | undefined | void | Promise<SubmitResult | undefined | void>
 type AnimateAsStateProps: animationSpec?; label?: string; finishedListener?: (value: T) => void
 type AnimateBoundsOptions: animationSpec?; resize?: "scale" | "none"
 type AnimateContentSizeOptions: animationSpec?; clip?: boolean
@@ -1026,7 +1062,7 @@ type DataTableGroup: text: string; rows: readonly T[]; isClosed: boolean
 type DataTableHeader: column: DataColumn<T>; canSort: boolean; sorted: "ascending" | "descending" | null; position: number | null; name: () => void
 type DataTableLabels: loading: string; retry: string; search: string; results: (count: number) => string; noMatches: string; filters: string; clearFilters: string; minimum: string; maximum: string; any: string; yes: string; no: string; view: string; columns: string; density: string
 type DataTableLabels: comfortable: string; compact: string; export: string; sortBy: string; ascending: (column: string) => string; descending: (column: string) => string; selectRow: (row: string) => string; selectPage: string; selectAll: (count: number) => string; selected: (count: number) => string
-type DataTableLabels: clearSelection: string; copy: string; copied: string; details: (row: string) => string; resize: (column: string) => string; columnMenu?: (column: string) => string; moveToStart?: string; moveToEnd?: string
+type DataTableLabels: clearSelection: string; copy: string; copied: string; details: (row: string) => string; resize: (column: string) => string; detailsHeader?: string; columnMenu?: (column: string) => string; moveToStart?: string; moveToEnd?: string
 type DataTableLabels: columnMoved?: (column: string, position: number, count: number) => string; pinToStart?: string; pinToEnd?: string; unpin?: string; hideColumn?: string; groupBy?: string; ungroup?: string; groupCount?: (count: number) => string
 type DataTablePaging: page: number; pageSize: number; totalItems: number; labels?: ServerPaging["labels"]; hrefFor?: (page: number) => string; onPageChange?: (page: number) => void; pageSizes?: readonly number[]; onPageSizeChange?: (pageSize: number) => void; siblings?: number
 type DataTableQuery: search: string; filters: Record<string, unknown>; sort: readonly SortOrder[]
@@ -1053,8 +1089,8 @@ type ElementAnimationSpec = AnimationSpec | ((element: HTMLElement) => Animation
 type ElementRef: current: E | null
 type EmbedProps: src: string; title: string; allow?: string; sandbox?: string; modifier?
 type ErrorListener = (report: ErrorReport) => void
-type ErrorMoment = "compose" | "effect" | "event" | "load"
-type ErrorReport: error: unknown; during: "compose" | "effect" | "event" | "load"; composables: readonly string[]; isHandled: boolean
+type ErrorMoment = "compose" | "effect" | "event" | "load" | "action" | "request"
+type ErrorReport: error: unknown; during: "action" | "compose" | "effect" | "event" | "load" | "request"; composables: readonly string[]; isHandled: boolean
 type Expansion: isPresent: boolean; modifier: ModifierChain
 type ExponentialDecayOptions: frictionMultiplier?: number; absVelocityThreshold?: number
 type ExtendedModifier = ModifierChain & { [K in keyof M]: (...args: Rest<M[K]>) => ExtendedModifier<M> }
@@ -1067,7 +1103,7 @@ type FontFamily: family: string; files?: readonly (string | FontFile)[]; fallbac
 type FontFile: src: string | FontFile; weight?: number | string; style?: "normal" | "italic"; unicodeRange?: string; metrics?: FontMetrics
 type FontMetrics: unitsPerEm: number; ascent: number; descent: number; lineGap: number; letterWidth?: number; boldLetterWidth?: number
 type FormChanges = T extends readonly unknown[] | Date | Blob ? T : T extends object ? { [K in keyof T]?: FormChanges<T[K]> } : T
-type FormConnection: submit: () => Promise<boolean>; leave: (name: string) => void; reset: () => void; wrongPaths: readonly string[]; errorSummary: string | null
+type FormConnection: submit: () => Promise<boolean>; leave: (name: string) => void; reset: () => void; wrongPaths: readonly string[]; errorSummary: string | null; action?: string
 type FormErrors = Readonly<Record<string, FormMessage | null | undefined>>
 type FormFieldInfo: value: V; error: string | null; isTouched: boolean; isChanged: boolean; isChecking: boolean
 type FormFieldProps: name: string; error: string | null; invalid: boolean; onBlur: () => void; required?: boolean
@@ -1213,7 +1249,7 @@ type SelectOptionGroup: label: string; options: readonly SelectOption[]; enabled
 type SelectState: label: string; isEnabled: boolean; selected?: SelectOption
 type SemanticsProps: label?: string; description?: string; stateDescription?: string; role?: string; heading?: boolean | 1 | 2 | 3 | 4 | 5 | 6; liveRegion?: "polite" | "assertive"; selected?: boolean; checked?: boolean | "mixed"; disabled?: boolean; expanded?: boolean; hidden?: boolean
 type SemanticsProps: invalid?: boolean; progress?: { value?: number; min?: number; max?: number }; actions?: string[]
-type ServerLoadContext: request: Request; cookies: Cookies; response: { status: number; headers: Headers }; params: Params; locale: string; signal: AbortSignal
+type ServerLoadContext: request: Request; cookies: Cookies; response: { status: number; headers: Headers }; get: <T>(value: RequestValue<T>) => T; clientAddress: string | null; params: Params; locale: string; signal: AbortSignal
 type ServerPaging: page: number; pageSize: number; totalItems: number; labels: PaginationLabels; hrefFor?: (page: number) => string; onPageChange?: (page: number) => void; pageSizes?: readonly number[]; onPageSizeChange?: (pageSize: number) => void; siblings?: number; sort?: SortOrder | null
 type ServerPaging: onSortChange?: (sort: SortOrder | null) => void
 type SeveralChoices: value: readonly Id[]; onValueChange: (ids: Id[], options: T[]) => void; maxChosen?: number
@@ -1223,7 +1259,9 @@ type SheetEdge = "top" | "right" | "bottom" | "left"
 type SheetValue = "hidden" | "partial" | "expanded"
 type Sides: horizontal?: Size; vertical?: Size; top?: Size; right?: Size; bottom?: Size; left?: Size
 type SingleChoice: value: Id | null; onValueChange: (id: Id | null, option: T | null) => void
-type SiteConfig: name: string; url?: string; image?: string; ogLocales?: Record<string, string>
+type SiteConfig: name: string; url?: string; image?: string; ogLocales?: Record<string, string>; robots?: { disallow: readonly string[] }; rss?: { description: string; items: readonly { path: string; title: string; description?: string; published?: string }[]; }
+type SitemapPath: params: Params; lastModified?: string
+type SitemapPaths = (context: { locale: string; signal: AbortSignal }) => SitemapPath[] | Promise<SitemapPath[]>
 type Size = number | string
 type SizeTransform: animationSpec?; clip?: boolean
 type SliderEnd = "start" | "end"
@@ -1296,4 +1334,4 @@ type WithModifier: modifier?
 type WithTag: as?: TagName; modifier?
 ```
 
-Types of options that are written out above: AnchoredDraggableModifierOptions, AnchoredDraggableOptions, AnimateItemOptions, AnimatedContentProps, AnimatedItemsProps, AppOptions, Attachment, BarScrollOptions, BasicAvatarGroupProps, BasicAvatarProps, BasicBadgedBoxProps, BasicBreadcrumbsProps, BasicButtonProps, BasicCheckboxProps, BasicComboboxProps, BasicContextMenuProps, BasicDataTableProps, BasicDialogProps, BasicDisclosureProps, BasicDismissibleNavigationDrawerProps, BasicMenuItemProps, BasicMenuProps, BasicMenuRadioItemProps, BasicMenubarMenuProps, BasicModalNavigationDrawerProps, BasicMultiSelectProps, BasicNumberStepperProps, BasicOtpFieldProps, BasicPaginationProps, BasicPopupProps, BasicRadioGroupProps, BasicRadioProps, BasicRangeSliderProps, BasicRatingProps, BasicSearchableSelectProps, BasicSecureTextFieldProps, BasicSelectProps, BasicSliderProps, BasicSpeedDialProps, BasicStepperProps, BasicSubMenuProps, BasicSwitchProps, BasicTableProps, BasicTabsProps, BasicTextAreaProps, BasicTextCounterProps, BasicTextFieldProps, BasicTextProps, BasicToggleButtonGroupProps, BasicToggleButtonProps, BasicTooltipProps, BasicTransferListProps, BasicTreeViewProps, BasicTriStateCheckboxProps, BoxWithConstraintsProps, ClickableOptions, ColumnDrag, CombinedClickableOptions, DataTableStateOptions, DataTableView, DragAndDropSourceOptions, DragAndDropTargetOptions, DragGestures, Draggable2DOptions, DraggableOptions, DraggableSheetOptions, ElementProps, ErrorBoundaryProps, ExpandableContentProps, ExpansionOptions, Field, FocusGroupOptions, FocusProperties, FormOptions, GridProps, HostProps, IconProps, ImageProps, LazyColumnProps, LazyComposableOptions, LazyRowProps, LazyVerticalGridProps, LinkProps, NestedScrollConnection, PagerOptions, PagerProps, PaginationOptions, RememberFormOptions, RemoteOptionsConfig, ReorderableGridProps, ReorderableProps, RowProps, SaveableOptions, ScrollToTabOptions, SelectableGroupOptions, SelectableOptions, SharedBoundsOptions, StaggeredGridProps, SubcomposeLayoutProps, SuggestionOptions, TapGestures, TextStyle, ToggleableOptions, TransformGestures, TransformableOptions, TreeNode, TriStateToggleableOptions, VideoProps
+Types of options that are written out above: AnchoredDraggableModifierOptions, AnchoredDraggableOptions, AnimateItemOptions, AnimatedContentProps, AnimatedItemsProps, AppOptions, Attachment, BarScrollOptions, BasicAvatarGroupProps, BasicAvatarProps, BasicBadgedBoxProps, BasicBreadcrumbsProps, BasicButtonProps, BasicCheckboxProps, BasicComboboxProps, BasicContextMenuProps, BasicDataTableProps, BasicDialogProps, BasicDisclosureProps, BasicDismissibleNavigationDrawerProps, BasicMenuItemProps, BasicMenuProps, BasicMenuRadioItemProps, BasicMenubarMenuProps, BasicModalNavigationDrawerProps, BasicMultiSelectProps, BasicNumberStepperProps, BasicOtpFieldProps, BasicPaginationProps, BasicPopupProps, BasicRadioGroupProps, BasicRadioProps, BasicRangeSliderProps, BasicRatingProps, BasicSearchableSelectProps, BasicSecureTextFieldProps, BasicSelectProps, BasicSliderProps, BasicSpeedDialProps, BasicStepperProps, BasicSubMenuProps, BasicSwitchProps, BasicTableProps, BasicTabsProps, BasicTextAreaProps, BasicTextCounterProps, BasicTextFieldProps, BasicTextProps, BasicToggleButtonGroupProps, BasicToggleButtonProps, BasicTooltipProps, BasicTransferListProps, BasicTreeViewProps, BasicTriStateCheckboxProps, BoxWithConstraintsProps, ClickableOptions, ColumnDrag, CombinedClickableOptions, DataTableStateOptions, DataTableView, DragAndDropSourceOptions, DragAndDropTargetOptions, DragGestures, Draggable2DOptions, DraggableOptions, DraggableSheetOptions, ElementProps, ErrorBoundaryProps, ExpandableContentProps, ExpansionOptions, Field, FocusGroupOptions, FocusProperties, FormOptions, GridProps, HostProps, IconProps, ImageProps, LazyColumnProps, LazyComposableOptions, LazyRowProps, LazyVerticalGridProps, LinkProps, NestedScrollConnection, PageFormDefinition, PageFormOptions, PagerOptions, PagerProps, PaginationOptions, RememberFormOptions, RemoteOptionsConfig, ReorderableGridProps, ReorderableProps, RowProps, SaveableOptions, ScrollToTabOptions, SelectableGroupOptions, SelectableOptions, SharedBoundsOptions, StaggeredGridProps, SubcomposeLayoutProps, SuggestionOptions, TapGestures, TextStyle, ToggleableOptions, TransformGestures, TransformableOptions, TreeNode, TriStateToggleableOptions, VideoProps

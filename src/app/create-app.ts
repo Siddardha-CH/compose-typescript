@@ -1,6 +1,6 @@
 import { DEFAULT_I18N, type I18nConfig } from "../i18n/locale.ts";
 import type { RouterConfig } from "../router/load-page.ts";
-import type { PagePayload, PageRendering } from "../router/page.ts";
+import type { PagePayload, PageRendering, ServerLoadContext } from "../router/page.ts";
 import type { ErrorScreen, Layout } from "../router/router-host.ts";
 import { buildRoutes } from "../router/routes.ts";
 import { onErrorReport } from "../runtime/error-report.ts";
@@ -8,6 +8,7 @@ import { setErrorLog, type ErrorHandler } from "../runtime/failures.ts";
 import { setBreakpoints, type Breakpoints } from "../style/breakpoints.ts";
 import type { PageStyle } from "../style/page-css.ts";
 import type { BarColors } from "./bar-colors.ts";
+import type { RequestCookies } from "./cookies.ts";
 import type { HeadConfig, SiteConfig } from "./head.ts";
 import { createServerApp } from "./server-app.ts";
 import { startInBrowser } from "./start-in-browser.ts";
@@ -54,6 +55,18 @@ export interface PageInfo {
   addresses: string;
 }
 
+/** What only the host knows about a request. */
+export interface RequestOrigin {
+  /** The IP address of the visitor. */
+  clientAddress?: string | null;
+}
+export interface AroundRequest extends RequestOrigin {
+  cookies?: RequestCookies;
+  get?: ServerLoadContext["get"];
+  /** Middleware did not let the request through: redirect(), notFound(), or an error. */
+  thrown?: { error: unknown };
+}
+
 /** Used by the Vite plugin for HTML export and the dev server, and by the request handler of the build. */
 export interface ComposeApp {
   /** For the manifest of an installable app. */
@@ -65,11 +78,13 @@ export interface ComposeApp {
   /** Addresses that get an HTML file. */
   listPages(): Promise<{ urls: string[]; skipped: string[] }>;
   loadPayload(url: string): Promise<PagePayload>;
-  renderPage(url: string, payload: PagePayload, files?: BuiltFiles): Promise<RenderedPage & { hasData: boolean; noindex: boolean }>;
-  /** Companion files at the site root: sitemap.xml and robots.txt. `urls` are the exported pages that may be found. */
-  siteFiles(urls: string[]): Record<string, string>;
-  /** Answers one request with a page or its data. */
-  handle(request: Request, files: BuiltFiles, onError?: ErrorHandler): Promise<Response>;
+  renderPage(url: string, payload: PagePayload, files?: BuiltFiles): Promise<RenderedPage & { hasData: boolean }>;
+  /** Companion files at the site root. Omit the addresses for a browser-only app, which can have RSS but no crawler files. */
+  siteFiles(urls?: string[]): Record<string, string>;
+  /** Where a page is in `pages`, for any address of it: without the folder of the site, the language, and what stands for its data. */
+  pathOf(pathname: string): string;
+  /** Answers one request with a page or its data. `around` comes from the middleware of src/server.ts. */
+  handle(request: Request, files: BuiltFiles, onError?: ErrorHandler, around?: AroundRequest): Promise<Response>;
   fillTemplate(template: string, page: RenderedPage): string;
 }
 
