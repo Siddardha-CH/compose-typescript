@@ -129,6 +129,16 @@ export class Router {
     else this.askGuards(target.href, go);
   }
 
+  /**
+   * The page before this one, for a button in the page. Whoever came here through a link from elsewhere has none in this app, and goes to
+   * `fallback` instead of leaving. Then this page is not kept in the history: back(router.href("/projects")).
+   */
+  back(fallback = this.href("/")): void {
+    // Overlays that are open have entries of their own on top of the page.
+    if ((positionOf(history.state) ?? this.position) > 0) history.go(-1 - overlaysIn(history.state));
+    else this.navigate(fallback, { replace: true });
+  }
+
   /** Holds back leaving the page, by link and by the back button. See rememberNavigationBlocker(). */
   addGuard(guard: NavigationGuard): () => void {
     this.guards.add(guard);
@@ -214,8 +224,20 @@ export class Router {
     void this.sync(true);
   }
 
-  /** Match the page to the browser URL. */
-  async sync(force = false): Promise<void> {
+  /** Gets the data of this page again, for example after somebody has signed in. What was typed and where the page is scrolled to stay. */
+  refresh(): Promise<void> { return this.showResult(); }
+
+  /** After a form was sent: goes where the action says, or shows this page with its new data. Nothing scrolls then, and all else on it stays. */
+  async showResult(redirect?: string): Promise<void> {
+    // It may have changed what was fetched ahead.
+    this.prefetched.clear();
+    const isHere = !redirect || new URL(redirect, location.href).href === location.href;
+    if (isHere) await this.sync(false, true);
+    else this.navigate(redirect);
+  }
+
+  /** Match the page to the browser URL. `isStale`: the data of the page on screen is old. */
+  async sync(force = false, isStale = false): Promise<void> {
     this.request?.abort();
     this.request = null;
     this.pendingSwap = null;
@@ -224,7 +246,7 @@ export class Router {
     const now = this.match;
     const isSamePage = !force && this.isSamePage(next);
     // Another query is still the same page, but on the server load() may have used it.
-    const isRefresh = isSamePage && location.search !== this.search.value && loadsPerRequest(next.route);
+    const isRefresh = isSamePage && (isStale || location.search !== this.search.value) && loadsPerRequest(next.route);
     if (isSamePage) {
       this.entries.stay();
       this.readQuery();
@@ -257,7 +279,7 @@ export class Router {
       this.page.value = page;
       flushSync();
       this.config.onPageShown?.(page);
-      this.restoreScrollOfQuery();
+      if (!isStale) this.restoreScrollOfQuery();
     } else this.show(page);
   }
 

@@ -7,6 +7,49 @@ declare module "*/data/projects.ts" {
   export const listProjects: () => Promise<Project[]>;
   export const findProject: (slug: string, signal: AbortSignal) => Promise<Project | null>;
 }
+declare module "*/data/products.ts" {
+  export const listProducts: () => Promise<{ slug: string; changedAt: string }[]>;
+}
+declare module "*/server/database.ts" {
+  export const sessionStore: import("compose-typescript/server").SessionStore;
+}
+declare module "*/database.ts" {
+  export const sessionStore: import("compose-typescript/server").SessionStore;
+}
+declare module "*/connection.ts" {
+  export const database: { query: (sql: string) => { get: (...values: unknown[]) => any; run: (...values: unknown[]) => void } };
+}
+declare module "*/server/accounts.ts" {
+  type Passkey = import("compose-typescript/server").StoredPasskey;
+  export const accounts: {
+    check: (email: string, password: string) => Promise<{ id: string } | null>; find: (id: string) => Promise<{ id: string; name: string } | null>;
+    findPasskey: (id: string) => Promise<Passkey | null>; passkeysOf: (userId: string) => Promise<Passkey[]>; addPasskey: (passkey: Passkey) => Promise<void>; setPasskeyCounter: (id: string, counter: number) => Promise<void>;
+  };
+}
+declare module "*/server/auth.ts" {
+  export const sessions: import("compose-typescript/server").Sessions<{ userId: string }>;
+}
+declare module "*/server/own.ts" {
+  export const questions: { keep: (headers: Headers, question: string, seconds: number) => void; take: (request: Request) => string | null };
+  export const signedIn: (request: Request) => Promise<{ id: string; name: string } | null>;
+  export const startSession: (headers: Headers, userId: string) => void;
+}
+declare module "*/server/notes.ts" {
+  interface Note { text: string }
+  export const notes: { find: (id: string) => Promise<Note | null>; save: (id: string, note: Note) => Promise<Note>; remove: (id: string) => Promise<void> };
+}
+declare module "*/sessions.ts" {
+  export interface User { name: string }
+  export const sessions: { find: (id: string | null) => Promise<User | null> };
+}
+declare module "*/server/session.ts" {
+  export const CurrentUser: import("compose-typescript/server").RequestValue<{ name: string } | null>;
+  export const session: import("compose-typescript/server").Middleware;
+}
+declare module "*/server/mail.ts" {
+  export const isBlocked: (email: string) => Promise<boolean>;
+  export const sendMail: (mail: { email: string; message: string }) => Promise<void>;
+}
 declare module "*/data/dashboard.ts" {
   export const dashboardOf: (session: string, signal: AbortSignal) => Promise<{ name: string }>;
 }

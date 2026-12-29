@@ -32,7 +32,7 @@ afterAll(() => rm(outDir, { recursive: true, force: true }));
 
 /** Without scripts and drawings, so the simulated browser has enough memory for every page. */
 const parse = (html: string) => new DOMParser().parseFromString(html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/g, ""), "text/html");
-interface Page { title: string; description: string; canonical: string; h1: number; main: number; levels: number[]; footer: string }
+interface Page { title: string; description: string; canonical: string; image: string; h1: number; main: number; levels: number[]; footer: string }
 /** What the tests below ask, read once. */
 const read = (html: string): Page => {
   const { head, body } = parse(html);
@@ -40,6 +40,7 @@ const read = (html: string): Page => {
   return {
     title: head.querySelector("title")!.textContent!, description: head.querySelector("meta[name=description]")?.getAttribute("content") ?? "",
     canonical: head.querySelector("link[rel=canonical]")?.getAttribute("href") ?? "",
+    image: head.querySelector('meta[property="og:image"]')?.getAttribute("content") ?? "",
     h1: own("h1").length, main: own("main").length, levels: own("article h1, article h2, article h3").map((el) => Number(el.tagName[1])), footer: body.querySelector("footer")!.textContent!,
   };
 };
@@ -86,6 +87,13 @@ describe("the exported sites", () => {
     for (const [path, html] of pages) {
       const ids = [...html.replace(/<script[\s\S]*?<\/script>/g, "").matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
       expect(ids.filter((id, i) => ids.indexOf(id) !== i), path).toEqual([]);
+    }
+  });
+
+  test("have a picture for shared links, one per site", () => {
+    for (const [path, { image }] of facts) {
+      expect(image, path).toBe(`${HOST}${BASE}${FOLDERS[siteOf(path)]}share/${siteOf(path)}.png`);
+      expect(files, path).toContain(image.slice(HOST.length + BASE.length));
     }
   });
 

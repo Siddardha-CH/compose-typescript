@@ -4,7 +4,7 @@ import {
   renderComposable, renderToString, toggleableStateOf, type Composition, type Content, type ToggleableState, type VisualTransformation,
 } from "../src/framework.ts";
 import {
-  FieldIconButton, RangeSlider, SecureTextField, Text, TextArea, TextField, TriStateCheckbox, VerticalSlider, type TextFieldProps,
+  FieldIconButton, RangeSlider, SecureTextField, Slider, Text, TextArea, TextField, TriStateCheckbox, VerticalSlider, type TextFieldProps,
 } from "../src/ui/index.ts";
 import { moveEnd, nearestEnd, snapToStep } from "../src/basic/choice/slider-math.ts";
 import { applyEdit } from "../src/basic/text/text-edit.ts";
@@ -222,6 +222,15 @@ describe("input", () => {
     expect(submit).not.toHaveBeenCalled();
   });
 
+  it("autofocus takes the focus from <main>, which has it after a page was opened", () => {
+    const main = document.body.appendChild(document.createElement("main"));
+    main.tabIndex = -1;
+    main.focus();
+    expect(document.activeElement).toBe(main);
+    show(() => TextField({ label: "x", value: "", onValueChange: () => {}, autofocus: true }));
+    expect(document.activeElement).toBe($("input"));
+    main.remove();
+  });
   it("autofocus takes the focus, unless someone is already typing elsewhere", () => {
     const other = document.createElement("input");
     document.body.append(other);
@@ -284,6 +293,15 @@ describe("choices and sliders", () => {
     expect([snapToStep(0.31, scale), snapToStep(5, scale)]).toEqual([0.3, 1]);
     expect(moveEnd({ start: 2, end: 6 }, "start", 9, { min: 0, max: 10, step: 1 }, 2)).toEqual({ start: 4, end: 6 });
     expect([nearestEnd({ start: 2, end: 8 }, 3), nearestEnd({ start: 5, end: 5 }, 5), nearestEnd({ start: 5, end: 5 }, 7)]).toEqual(["start", null, "end"]);
+  });
+
+  it("Slider takes all the width there is, with room for a message too", () => {
+    const wide = (props: object) => {
+      const { html, css } = renderToString(() => Slider({ label: "Volume", value: 1, onValueChange: () => {}, ...props }));
+      const [, first] = /class="([^"]+)"/.exec(html)!;
+      return first.split(" ").some((name) => css.includes(`.${name}{width:100%}`));
+    };
+    expect([wide({}), wide({ error: null }), wide({ supportingText: "Loud" })]).toEqual([true, true, true]);
   });
 
   it("RangeSlider moves its ends with the keyboard and by dragging, and keeps them apart", () => {

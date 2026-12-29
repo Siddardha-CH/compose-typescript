@@ -35,7 +35,7 @@ export const Slider = (props: SliderProps): void => {
   WithMessage(p, (own) => Column({ as: "label", modifier: Modifier.fillMaxWidth().alpha(enabled ? 1 : 0.5).overrideWith(own.modifier) }, () => {
     SliderHead(p, valueText);
     BasicSlider({ ...control(p, valueText), ...sliderSlots(p), modifier: sliderPlace(enabled).fillMaxWidth(), inputModifier: own.input, thumb: ({ isDragging }) => sliderThumb(p, isDragging) });
-  }));
+  }), Modifier.fillMaxWidth());
 };
 
 export interface VerticalSliderProps extends SliderProps {

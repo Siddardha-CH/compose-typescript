@@ -1,3 +1,4 @@
+import { visuallyHidden } from "../../foundation/announcement.ts";
 import { Element } from "../../foundation/element.ts";
 import { key } from "../../runtime/composer.ts";
 import { rememberElementRef } from "../../runtime/remember.ts";
@@ -10,7 +11,7 @@ import { actionsFor, moveColumn } from "./column-actions.ts";
 import type { PlacedColumn } from "./column-layout.ts";
 import type { DataTableCheckbox, DataTableHeader } from "./data-table-scope.ts";
 import { ResizeHandle } from "./resize-handle.ts";
-import { SELECT, type TableContext } from "./table-context.ts";
+import { DETAILS, SELECT, type TableContext } from "./table-context.ts";
 import { canSort, nextSort } from "./table-query.ts";
 import type { DataColumn } from "./types.ts";
 
@@ -50,6 +51,7 @@ export const TableHead = <T>(c: TableContext<T>, columns: readonly PlacedColumn<
       }, () => {
         if (!column) {
           if (placed.id === SELECT) DrawCheckbox(p, c.pageCheckbox);
+          if (placed.id === DETAILS) Element("span", { modifier: visuallyHidden, text: c.labels.detailsHeader ?? c.labels.details(p.caption) });
           return;
         }
         const header: DataTableHeader<T> = {

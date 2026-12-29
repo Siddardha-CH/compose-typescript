@@ -1,8 +1,10 @@
 import { Modifier, type ModifierChain } from "../modifier.ts";
 import { canFocus, FOCUSABLE } from "./focus.ts";
+import { LEAVING } from "./leaving.ts";
 import { isTextEntry } from "./text-entry.ts";
 
 const { DOCUMENT_POSITION_FOLLOWING: AFTER = 4, DOCUMENT_POSITION_CONTAINED_BY: INSIDE = 16 } = globalThis.Node ?? {};
+const isLeaving = (el: Element) => el.closest(`[${LEAVING}]`) !== null;
 const comesAfter = (node: Node, other: Node) => (node.compareDocumentPosition(other) & (AFTER | INSIDE)) === AFTER;
 /** Something inert keeps the focus until the browser draws again. */
 const isNowhere = () => !document.activeElement || document.activeElement === document.body || document.activeElement.closest("[inert]") !== null;
@@ -11,7 +13,7 @@ const isNowhere = () => !document.activeElement || document.activeElement === do
 const nearestTo = (el: HTMLElement, removal: MutationRecord, added: ReadonlySet<Node>): HTMLElement => {
   const all = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) =>
     // A text field would open the keyboard of a phone, which nobody asked for.
-    canFocus(x) && x.tabIndex >= 0 && !isTextEntry(x) && !x.closest("dialog") && x.checkVisibility?.() !== false);
+    canFocus(x) && !isLeaving(x) && x.tabIndex >= 0 && !isTextEntry(x) && !x.closest("dialog") && x.checkVisibility?.() !== false);
   let before = removal.previousSibling;
   // What replaces something is put on the page before the old part goes.
   while (before && added.has(before)) before = before.previousSibling;
@@ -46,15 +48,16 @@ const start = (el: HTMLElement): (() => void) => {
 
   const observer = new MutationObserver((records) => {
     const moved = last ?? recent;
-    if (moved?.isConnected) {
+    if (moved?.isConnected && !isLeaving(moved)) {
       const wasMoved = isNowhere() && el.contains(moved) && records.some((r) => [...r.removedNodes].some((node) => node.contains(moved)));
       // The page stays where it is, also when the item went out of view.
       if (wasMoved) moved.focus({ preventScroll: true });
       return;
     }
-    if (!last) return;
-    const gone = last;
-    last = null;
+    // What fades out is back on the page at once, and lost the focus on the way there.
+    const gone = last ?? (recent && isLeaving(recent) ? recent : null);
+    if (!gone) return;
+    last = recent = null;
     const removal = records.findLast((r) => el.contains(r.target) && [...r.removedNodes].some((node) => node.contains(gone)));
     if (!removal) return;
     const added = new Set(records.flatMap((r) => [...r.addedNodes]));

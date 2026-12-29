@@ -71,9 +71,9 @@ describe("the skill for people who build apps", () => {
 
   test("every name in the text exists", () => {
     /** From the language, the browser, and tools, and names that stand for any other. */
-    const KNOWN = new Set(["Date", "Intl", "HTMLInputElement", "T", "X", "XProps", "LocalX", "ThemeScope", "PATH", "Item", "RowState", "Header", "ArticlesViewModel", "rememberSomething"]);
+    const KNOWN = new Set(["Date", "Intl", "HTMLInputElement", "T", "X", "XProps", "LocalX", "ThemeScope", "PATH", "Item", "RowState", "Header", "ArticlesViewModel", "rememberSomething", "User", "GET", "TRUST_PROXY"]);
     /** Called in the text, but not by an app: parts of a page, functions of the project itself, and what a scope brings. */
-    const FUNCTIONS = new Set(["load", "staticPaths", "stringResource", "getString", "launch", "items", "page", "async", "useMyCss", "composeTs", "toLocaleString"]);
+    const FUNCTIONS = new Set(["load", "staticPaths", "stringResource", "getString", "launch", "items", "page", "async", "useMyCss", "composeTs", "toLocaleString", "readBody", "next", "set", "get"]);
     const wrong: string[] = [];
     const made = new Set<string>();
     for (const { file, text } of TEXTS) {
@@ -125,7 +125,8 @@ describe("the skill for people who build apps", () => {
   test("is in the package, and in the marketplace of Claude Code", async () => {
     expect(readJson("package.json").files).toContain("skills");
     const { plugins } = readJson(".claude-plugin/marketplace.json");
-    expect(plugins).toHaveLength(1);
+    expect(plugins.map((plugin: { name: string }) => plugin.name)).toEqual(["compose-typescript", "convert-from-jetpack-compose", "convert-from-react"]);
+    for (const plugin of plugins) expect(existsSync(join(ROOT, plugin.source, "SKILL.md")), plugin.name).toBe(true);
     expect(await readFile(join(ROOT, plugins[0].source, "SKILL.md"), "utf8")).toBe(TEXTS[0].text);
   });
 });

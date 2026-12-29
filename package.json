@@ -1,6 +1,6 @@
 {
   "name": "compose-typescript",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "A web framework written like Jetpack Compose. The result is plain HTML and CSS.",
   "keywords": ["jetpack-compose", "compose", "declarative-ui", "ui", "framework", "typescript", "vite-plugin", "ssr", "ssg"],
   "license": "Apache-2.0",
@@ -108,6 +108,22 @@
     "./audio": {
       "types": "./types/audio/index.d.ts",
       "default": "./src/audio/index.ts"
+    },
+    "./storage": {
+      "types": "./types/storage/index.d.ts",
+      "default": "./src/storage/index.ts"
+    },
+    "./passkeys/server": {
+      "types": "./types/passkeys/server/index.d.ts",
+      "default": "./src/passkeys/server/index.ts"
+    },
+    "./passkeys": {
+      "types": "./types/passkeys/index.d.ts",
+      "default": "./src/passkeys/index.ts"
+    },
+    "./server": {
+      "types": "./types/server/index.d.ts",
+      "default": "./src/server/index.ts"
     },
     "./permissions": {
       "types": "./types/permissions/index.d.ts",

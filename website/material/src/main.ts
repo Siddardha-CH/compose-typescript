@@ -9,7 +9,7 @@ export default createApp({
   pages: import.meta.glob("./pages/**/*.ts"),
   layout: (page) => MaterialLayout(page),
   error: (_error, retry) => ErrorPage(SITE, retry),
-  site: { name: "Compose Material for Compose TypeScript", url: import.meta.env.VITE_SITE_URL },
+  site: { name: "Compose Material for Compose TypeScript", url: import.meta.env.VITE_SITE_URL, image: "/share/material.png" },
   breakpoints: materialBreakpoints,
   theme,
   themes,

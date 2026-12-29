@@ -29,6 +29,22 @@ describe("build output", () => {
     expect(await read("sitemap.xml")).toContain("<loc>https://fixture.test/repo/en/about</loc>");
   });
 
+  it("links to the same feed in both languages and adds the base once", async () => {
+    const rss = await read("rss.xml");
+    expect(rss).toContain('<rss version="2.0"');
+    expect(rss).toContain("<link>https://fixture.test/repo/</link>");
+    expect(rss).toContain("<link>https://fixture.test/repo/en/about</link>");
+    for (const path of ["index.html", "en/index.html"]) {
+      expect(await read(path)).toContain('rel="alternate" type="application/rss+xml" title="Fixture" href="https://fixture.test/repo/rss.xml"');
+    }
+  });
+
+  it("puts the base path in front of each robots.txt rule and the sitemap address", async () => {
+    expect(await read("robots.txt")).toBe(
+      "User-agent: *\nDisallow: /repo/drafts/\nDisallow: /repo/search\nSitemap: https://fixture.test/repo/sitemap.xml\n",
+    );
+  });
+
   it("puts the base path in front of links and files", async () => {
     const html = await read("en/index.html");
     expect(html).toContain('href="/repo/en/about"');
@@ -40,6 +56,7 @@ describe("build output", () => {
     const js = (await Promise.all(files.filter((f) => f.endsWith(".js")).map((f) => read(join("assets", f))))).join("");
     expect(js).toContain("Click");
     expect(js).not.toContain("server-only-token");
+    expect(js).not.toContain("Feed item");
     expect(js).not.toMatch(/import\.meta\.hot|Hot reload|__compose-typescript/);
     expect(js).not.toMatch(/compose-typescript-(panel|handle)|compose-typescript:panel|madeAt/);
   });

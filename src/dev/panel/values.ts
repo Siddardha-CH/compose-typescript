@@ -1,6 +1,6 @@
 /** What a value looks like and what is in it. Looking must not change anything: no getter runs, and no read counts. */
 import { Source, isMutableState, peekState, withObserver } from "../../runtime/state.ts";
-import { internalsOf } from "../../runtime/state-list.ts";
+import { internalsOf } from "../../runtime/state-list-internals.ts";
 import { SnapshotStateMap } from "../../runtime/state-map.ts";
 import { SnapshotStateSet } from "../../runtime/state-set.ts";
 

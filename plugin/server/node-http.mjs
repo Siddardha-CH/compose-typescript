@@ -1,4 +1,6 @@
-/** Between the requests of node:http and the ones of the web platform. Part of the build output, so it imports nothing else. */
+import { Readable } from "node:stream";
+
+/** Between the requests of node:http and the ones of the web platform. Part of the build output, so it imports nothing but Node. */
 
 /** A request may name a whole address, or start with "//elsewhere". Only its path counts; the site is the one that was asked. */
 const pathOf = (url) => {
@@ -6,6 +8,15 @@ const pathOf = (url) => {
   if (!URL.canParse(url)) return "/";
   const { pathname, search } = new URL(url);
   return pathname + search;
+};
+
+/**
+ * Every proxy adds whom it was asked by to X-Forwarded-For, at the end. What is in front of that was sent by the visitor, who can write
+ * anything, so it takes the number of proxies to know which one to believe.
+ */
+export const clientAddressOf = (req, proxies = 0) => {
+  const passed = String(req.headers["x-forwarded-for"] ?? "").split(",").map((one) => one.trim()).filter(Boolean);
+  return (proxies > 0 ? passed.at(-proxies) : undefined) ?? req.socket?.remoteAddress ?? null;
 };
 
 /** `origin` is the public address, for servers behind a proxy. */
@@ -18,8 +29,9 @@ export const toRequest = (req, { origin, url = req.url } = {}) => {
   const base = origin ?? `${req.socket?.encrypted ? "https" : "http"}://${req.headers.host ?? "localhost"}`;
   const closed = new AbortController();
   return {
-    // Pages have no use for a body.
-    request: new Request(new URL(new URL(base).origin + pathOf(url)), { method: req.method, headers, signal: closed.signal }),
+    request: new Request(new URL(new URL(base).origin + pathOf(url)), {
+      method: req.method, headers, signal: closed.signal, ...(!["GET", "HEAD"].includes(req.method) && { body: Readable.toWeb(req), duplex: "half" }),
+    }),
     abort: () => closed.abort(),
   };
 };

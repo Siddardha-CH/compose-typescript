@@ -316,7 +316,7 @@ Publish the JavaScript that `tsc` writes, one file per source file, together wit
   "sideEffects": false,
   "files": ["dist", "src"],
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "peerDependencies": { "compose-typescript": "^0.2.1" }
+  "peerDependencies": { "compose-typescript": "^0.3.0" }
 }
 ```
 
@@ -328,4 +328,4 @@ The peer dependency is needed twice: the app brings the one copy of the framewor
 2. `npm pack` writes the file that people will get. Install it in another project, `npm install ../my-tags/my-tags-0.1.0.tgz`, and look at it with `npm run dev` and after `npm run build`.
 3. `npm publish`. For a name like `@you/tags` add `--access public`.
 
-`compose-typescript` is below 1.0, so `^0.2.0` stops before 0.3.0. When a new version is out, test with it and widen the range: `">=0.2.0 <0.4.0"`.
+`compose-typescript` is below 1.0, so `^0.3.0` stops before 0.4.0. When a new version is out, test with it and widen the range: `">=0.3.0 <0.5.0"`.

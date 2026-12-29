@@ -1,5 +1,7 @@
-import { relative, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createBundleReport } from "./bundle-report.js";
 import { checkSources } from "./check-sources.js";
 import { createPackageCheck, findComponentPackages } from "./component-packages.js";
 import { serveDevPages } from "./dev-pages.js";
@@ -12,17 +14,21 @@ import { isPageFile } from "./page-exports.js";
 import { servePreviewPages } from "./preview-pages.js";
 import { createPwa } from "./pwa/index.js";
 import { createKeyTracker, createLambdaKeys, hash } from "./stable-keys.js";
+import { keepOnServer } from "./server-only.js";
 import { stripLogs } from "./strip-logs.js";
 import { stripServerExports } from "./strip-server-exports.js";
 import { transformComposables } from "./transform-composables.js";
-import { writeSite } from "./write-site.js";
+import { SERVER_BUNDLE, serverFileOf } from "./server-file.js";
+import { checkDeployTo, writeDeployment } from "./deploy.js";
+import { serverDirOf, writeSite } from "./write-site.js";
 
 export { transformComposables };
 
 /** Where the framework lives: linked next to the app, or installed in node_modules. */
 const FRAMEWORK = fileURLToPath(new URL("..", import.meta.url)).replaceAll("\\", "/");
 
-const composeTs = ({ entry = "/src/main.ts", prerender = true, pwa: pwaOptions, debugLogs = false, devPanel = true } = {}) => {
+const composeTs = ({ entry = "/src/main.ts", server: serverEntry = "/src/server.ts", prerender = true, pwa: pwaOptions, debugLogs = false, devPanel = true, bundleReport = false, deployTo } = {}) => {
+  checkDeployTo(deployTo);
   let config;
   let pwa = null;
   /** The browser bundle is on the disk. Nothing else tells reliably that a build has not failed. */
@@ -33,6 +39,9 @@ const composeTs = ({ entry = "/src/main.ts", prerender = true, pwa: pwaOptions, 
   const hotFiles = new Set();
   const lazyCode = createLazyCode();
   const errorOverlay = createErrorOverlay();
+  const report = bundleReport && prerender ? createBundleReport(FRAMEWORK) : null;
+  /** The report reads source maps. Without the option they would not be there, so they go again. */
+  let hasMapsForReport = false;
 
   /** Edits to the framework itself always reload the page. */
   const isFramework = (file) => file.startsWith(`${FRAMEWORK}src/`);
@@ -74,6 +83,7 @@ const composeTs = ({ entry = "/src/main.ts", prerender = true, pwa: pwaOptions, 
         return stripServerExports(code, this.parse(code), hotReload ? (original) => ` /* ${hash(original)} */` : undefined);
       },
     },
+    keepOnServer(serverEntry),
     {
       name: "compose-typescript:lazy-code",
       enforce: "post",
@@ -91,7 +101,8 @@ const composeTs = ({ entry = "/src/main.ts", prerender = true, pwa: pwaOptions, 
       name: "compose-typescript",
       enforce: "post", // after TypeScript is stripped, so plain JS gets parsed
 
-      async config({ root = process.cwd() }, { command }) {
+      async config({ root = process.cwd(), build = {} }, { command }) {
+        hasMapsForReport = Boolean(report) && command === "build" && !build.ssr && !build.sourcemap;
         const { searchForWorkspaceRoot } = await import("vite");
         const packages = ["compose-typescript", ...findComponentPackages(resolve(root))];
         return {
@@ -100,6 +111,12 @@ const composeTs = ({ entry = "/src/main.ts", prerender = true, pwa: pwaOptions, 
           ssr: { noExternal: packages },
           // A linked package has a copy of its own to be tested with. Two runtimes on one page do not know each other.
           resolve: { dedupe: ["compose-typescript"] },
+          build: {
+            ...(hasMapsForReport && { sourcemap: "hidden" }),
+            // For browsers without modulepreload, Vite adds code that asks for those files. It runs when the start file is there, and then
+            // the page asks for them anyway.
+            ...(build.modulePreload === undefined && { modulePreload: { polyfill: false } }),
+          },
           define: {
             // Exported pages and those of the request handler have their styles in them.
             "import.meta.env.COMPOSE_TS_PAGES_HAVE_CSS": JSON.stringify(command === "build" && prerender),
@@ -114,6 +131,14 @@ const composeTs = ({ entry = "/src/main.ts", prerender = true, pwa: pwaOptions, 
           },
         };
       },
+      // One file for the server, so everything in it knows the same modules: a value of src/server.ts is the one that load() asks for.
+      resolveId: (id) => (id === SERVER_BUNDLE ? `\0${id}` : undefined),
+      load(id) {
+        if (id !== `\0${SERVER_BUNDLE}`) return;
+        const file = serverFileOf(config.root, serverEntry);
+        const from = (path) => JSON.stringify(path.replaceAll("\\", "/"));
+        return `export { default } from ${from(join(config.root, entry))};\n${file ? `export { default as server } from ${from(file)};` : "export const server = null;"}`;
+      },
       configResolved(resolved) {
         config = resolved;
         if (pwaOptions && !config.build.ssr) pwa = createPwa(pwaOptions, config, { debugLogs });
@@ -125,7 +150,7 @@ const composeTs = ({ entry = "/src/main.ts", prerender = true, pwa: pwaOptions, 
       },
       configureServer(server) {
         pwa?.serveDev(server, entry);
-        serveDevPages(server, entry, errorOverlay.addFailure);
+        serveDevPages(server, entry, serverEntry, errorOverlay.addFailure);
       },
       configurePreviewServer(server) {
         servePreviewPages(server);
@@ -151,11 +176,22 @@ const composeTs = ({ entry = "/src/main.ts", prerender = true, pwa: pwaOptions, 
         isWritten = false;
       },
       // Last of all, so it is not reached when another plugin fails.
-      writeBundle: { order: "post", sequential: true, handler: () => { isWritten = true; } },
+      writeBundle: {
+        order: "post", sequential: true,
+        async handler(_options, bundle) {
+          if (this.environment.config.consumer === "client" && !config.build.ssr) {
+            report?.readBundle(bundle, config);
+            if (hasMapsForReport) await report.removeMaps(bundle);
+          }
+          isWritten = true;
+        },
+      },
       async closeBundle(error) {
         // After a failed build there is nothing to export, and a second error would hide the first.
         if (config.command !== "build" || config.build.ssr || !prerender || !isWritten || error) return;
-        await writeSite(config, { entry, lazyCode, pwa, plugins: () => composeTs({ entry, prerender: false, debugLogs }) });
+        await writeSite(config, { lazyCode, pwa, report, entry, plugins: () => composeTs({ entry, server: serverEntry, prerender: false, debugLogs }) });
+        const serverDir = serverDirOf(config);
+        await writeDeployment(deployTo, config, { outDir: resolve(config.root, config.build.outDir), serverDir, hasServer: existsSync(join(serverDir, "handler.mjs")) });
       },
     },
   ];

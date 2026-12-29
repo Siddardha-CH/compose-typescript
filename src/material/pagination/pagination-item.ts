@@ -31,6 +31,9 @@ const SIZES = {
   small: { height: 26, room: 4, gap: 1, fontSize: undefined, icon: "1.125rem" }, medium: { height: 32, room: 6, gap: 3, fontSize: undefined, icon: "1.25rem" },
   large: { height: 40, room: 10, gap: 3, fontSize: "0.9375rem", icon: "1.375rem" },
 };
+/** Minimum space for one place in a row, including the margins. */
+export const pageItemWidth = (size: PaginationSize = "medium"): number => SIZES[size].height + 2 * SIZES[size].gap;
+
 /** Internal: arrows point the other way in right-to-left languages. */
 export const useArrowCss = widgetCss("material-pagination", ["[data-m-page-arrow]:dir(rtl){scale:-1 1}"]);
 
@@ -78,6 +81,7 @@ export interface ItemsState {
   page: number;
   enabled: boolean;
   labelOf: (to: number | PageStep, isSelected: boolean) => string;
+  itemModifier?: ModifierChain;
 }
 export const LocalItems = compositionLocalOf<ItemsState>(() => {
   throw new Error("PaginationItem has to be inside a Pagination.");
@@ -93,14 +97,14 @@ const ARROWS: Record<PageStep, string> = { first: FIRST_PAGE, previous: CHEVRON_
 export const PaginationItem = (props: PaginationItemProps, content?: Content): void => {
   const p = { ...props, ...lookFor("paginationItem", props) };
   const { to, size = "medium" } = p;
-  const { page, enabled, labelOf } = LocalItems.current;
+  const { page, enabled, labelOf, itemModifier } = LocalItems.current;
   useArrowCss();
   if (to === "gap") {
     const m = baseOf(p).color(p.colors?.content ?? Colors.textPrimary).css({ display: "inline-block", ...(!enabled && { opacity: "0.38" }) });
-    return Element("li", { attrs: { "aria-hidden": "true" } }, () => Element("span", { modifier: m.overrideWith(lookModifier({ textStyle: p.textStyle })).overrideWith(p.modifier), text: "…" }));
+    return Element("li", { modifier: itemModifier, attrs: { "aria-hidden": "true" } }, () => Element("span", { modifier: m.overrideWith(lookModifier({ textStyle: p.textStyle })).overrideWith(p.modifier), text: "…" }));
   }
   const isSelected = to === page;
-  BasicPage({ to, label: labelOf(to, isSelected), modifier: lookOf(p, isSelected).overrideWith(p.modifier) }, () => {
+  BasicPage({ to, itemModifier, label: labelOf(to, isSelected), modifier: lookOf(p, isSelected).overrideWith(p.modifier) }, () => {
     if (content) InheritText(content);
     else if (typeof to === "number") Element("span", { text: String(to) });
     else {

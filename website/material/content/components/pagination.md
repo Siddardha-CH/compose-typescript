@@ -8,7 +8,7 @@ The first page is 1, for both components here.
 
 ::example pagination/pages
 
-`siblingCount` says how many numbers there are on both sides of the open one, and `boundaryCount` how many at both ends. Dots stand for the others, and the row always has the same number of places, so nothing jumps. On a phone, `siblingCount: 0` keeps it on one line.
+`siblingCount` says how many numbers there are on both sides of the open one, and `boundaryCount` how many at both ends. Dots stand for the others, and the row always has the same number of places, so nothing jumps. By default the row shows fewer numbers when space is short. Set `siblingCount` to keep the same number of neighbors at every width.
 
 ## Pages with an address
 

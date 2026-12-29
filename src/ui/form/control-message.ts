@@ -36,13 +36,13 @@ export interface OwnModifiers {
 }
 /**
  * The frame depends on whether there is an `error` property or a hint, not on whether something is wrong. Otherwise the control would be made again with
- * the first mistake, and lose the focus.
+ * the first mistake, and lose the focus. `frame` is for controls that take all the width there is, so that they do it with a message too.
  */
-export const WithMessage = (p: ControlMessage & MessageLook & WithModifier, control: (own: OwnModifiers) => void): void => {
+export const WithMessage = (p: ControlMessage & MessageLook & WithModifier, control: (own: OwnModifiers) => void, frame: ModifierChain = Modifier): void => {
   if (p.error === undefined && !p.supportingText) return control({ modifier: p.modifier, input: Modifier });
   const id = rememberId("message");
   // The row of the control has air of its own.
-  Column({ modifier: p.modifier }, () => {
+  Column({ modifier: frame.then(p.modifier) }, () => {
     control({ input: Modifier.attrs({ "aria-invalid": p.error ? "true" : undefined, "aria-describedby": p.error || p.supportingText ? id : undefined }) });
     ErrorText(p, id);
   });

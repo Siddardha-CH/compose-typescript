@@ -154,8 +154,20 @@ describe("BasicDataTable", () => {
     expect([heads()[1].querySelector("button")!.getAttribute("aria-expanded"), names().length]).toEqual(["false", 4]);
   });
 
+  it("names the details column beside the selection column in exported HTML and after hydration", () => {
+    const App = () => BasicDataTable(props({ selectable: true, rowDetails: () => {}, labels: { ...labels, detailsHeader: "Order history" } }));
+    box.innerHTML = renderToString(App).html;
+    const headers = all("thead th");
+    expect(headers[0].querySelector("[aria-label]")?.getAttribute("aria-label")).toBe("Select page");
+    expect(headers[1].textContent).toBe("Order history");
+    app = renderComposable(box, App);
+    expect(all("thead th")[1].textContent).toBe("Order history");
+    expect(button("Details of Order 1")).toBeDefined();
+  });
+
   it("opens details below a row, and says so", () => {
     show({ rowDetails: (row) => BasicText(`More about ${row.name}`) });
+    expect($("thead th").textContent).toBe("Details of Orders");
     const opener = button("Details of Order 1");
     click(opener);
     expect([opener.getAttribute("aria-expanded"), document.getElementById(opener.getAttribute("aria-controls")!)!.textContent]).toEqual(["true", "More about Order 1"]);

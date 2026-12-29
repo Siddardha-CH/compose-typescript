@@ -2,30 +2,33 @@ import { escapeHtml } from "../host/server.ts";
 import { joinLocale } from "../i18n/locale.ts";
 import { downloadPageAndTexts, type ActivePage } from "../router/load-page.ts";
 import { downloadPage } from "../router/page-code.ts";
-import { NotFoundError, RedirectError, type PagePayload, type Params, type ServerLoadContext } from "../router/page.ts";
+import { NotFoundError, RedirectError, type PageAction, type PagePayload, type Params, type ServerLoadContext } from "../router/page.ts";
 import { RouterHost } from "../router/router-host.ts";
 import { Router } from "../router/router.ts";
 import { fillPattern, isDynamic, matchRoute, renderingOf, type RouteMatch } from "../router/routes.ts";
-import { withBase } from "../router/urls.ts";
+import { stripBase, withBase } from "../router/urls.ts";
 import { COLOR_MODE_SCRIPT } from "../style/color-mode.ts";
 import { LAYER_ORDER, STYLE_ID } from "../style/css-registry.ts";
 import { addDesignSystems, buildPageCss, createRegistry } from "../style/page-css.ts";
 import { barColorsOf } from "./bar-colors.ts";
 import type { AppParts, ComposeApp } from "./create-app.ts";
 import { buildHead, metaOf, renderHead } from "./head.ts";
-import { embedPayload } from "./payload.ts";
+import { embedPayload, pageAddress } from "./payload.ts";
 import { renderWhenReady } from "./render.ts";
 import { createRequestHandler } from "./request-handler.ts";
+import { renderRss, rssLink } from "./rss.ts";
 import { renderRobots, renderSitemap, type SitemapEntry } from "./sitemap.ts";
 import { fillTemplate, patternSource, preloadFonts, preloadScript, preloadTags, type BuiltFiles, type RenderedPage } from "./template.ts";
 
 const LOAD_TIMEOUT_MS = 30_000;
 
 /** Extra for load() on pages made per request. */
-export type RequestContext = Pick<ServerLoadContext, "request" | "cookies" | "response">;
+export type RequestContext = Pick<ServerLoadContext, "request" | "cookies" | "response" | "get" | "clientAddress">;
 
 export interface ServerPage extends RenderedPage {
   hasData: boolean;
+  /** What meta() says with the data of the page. Not known for a page that is still waiting for it. */
+  noindex: boolean;
   css: string;
   /** Data for the browser, part of `head`. A streaming page sends it at the end. */
   data: string;
@@ -34,8 +37,12 @@ export interface ServerPage extends RenderedPage {
 export interface ServerParts {
   resolve(path: string): RouteMatch;
   loadLayout(locale: string, signal: AbortSignal): Promise<Pick<PagePayload, "layout">>;
+  /** What notFound() and redirect() mean. Throws anything else again. */
+  leaving(error: unknown, match: RouteMatch): PagePayload;
   /** load() of the page only. Throws what load() throws, except for notFound() and redirect(). */
   loadData(match: RouteMatch, signal: AbortSignal, context?: RequestContext): Promise<PagePayload>;
+  /** An action of the page. Throws what it throws, except for notFound() and redirect(). */
+  runAction(match: RouteMatch, name: string, data: FormData, signal: AbortSignal, context: RequestContext): Promise<PagePayload>;
   render(match: RouteMatch, payload: PagePayload, files?: BuiltFiles, state?: Pick<ActivePage, "isWaiting">): Promise<ServerPage>;
 }
 
@@ -46,6 +53,7 @@ const styleTag = (css: string) => `<style id="${STYLE_ID}">${css}</style>`;
 export const createServerApp = (app: AppParts): ComposeApp => {
   const { config, i18n, layout, loadLayout, site, style, error: ErrorView } = app;
   const { routes } = config;
+  const feed = site?.url && site.rss ? rssLink(site) : "";
   const resolve = (url: string) => matchRoute(routes, url, i18n);
   const downloadAll = () => Promise.all(routes.map(downloadPage));
   const localized = (path: string) => i18n.locales.map((locale) => ({ locale, url: joinLocale(path, locale, i18n) }));
@@ -61,6 +69,7 @@ export const createServerApp = (app: AppParts): ComposeApp => {
 
   const parts: ServerParts = {
     resolve,
+    leaving: (error, match) => leaving(error, match),
 
     async loadLayout(locale, signal) {
       return loadLayout ? { layout: await loadLayout({ locale, signal }) } : {};
@@ -77,9 +86,17 @@ export const createServerApp = (app: AppParts): ComposeApp => {
       try {
         return { status: 200, data: await load({ params: match.params, locale: match.locale, signal, ...context }) };
       } catch (e) {
-        if (e instanceof NotFoundError) return { status: 404 };
-        if (!(e instanceof RedirectError)) throw e;
-        return { status: 200, redirect: e.href.startsWith("/") ? inSite(e.href, match.locale) : e.href, redirectStatus: e.status };
+        return leaving(e, match);
+      }
+    },
+
+    async runAction(match, name, data, signal, context) {
+      const action = (match.route!.module!.actions as Record<string, PageAction>)[name];
+      try {
+        const posted = await action.run(data, { params: match.params, locale: match.locale, signal, ...context });
+        return { status: 200, ...(posted && { form: { action: name, ...posted } }) };
+      } catch (e) {
+        return leaving(e, match);
       }
     },
 
@@ -98,12 +115,19 @@ export const createServerApp = (app: AppParts): ComposeApp => {
       const texts = page.route && files?.texts[page.route.pattern];
       const needed = [...((page.route && files?.pages[page.route.pattern]) ?? []), ...(texts?.[page.locale] ?? texts?.[""] ?? []), ...lazy.flatMap((id) => files?.lazy[id] ?? [])];
       const data = embedPayload({ url, ...payload, ...(lazy.length && { lazy }) });
-      const tags = state.isWaiting ? shellHead(page) : renderHead(buildHead(page, app));
-      const head = tags + START_SCRIPT + preloadFonts(fonts) + preloadTags(needed, files?.template) + styleTag(css) + (state.isWaiting ? "" : data);
-      return { html, css, data, hasData, head, lang: page.locale };
+      const tags = state.isWaiting ? [] : buildHead(page, app);
+      const noindex = tags.some(({ attrs }) => attrs?.name === "robots");
+      const head = (state.isWaiting ? shellHead(page) : renderHead(tags)) + feed + START_SCRIPT + preloadFonts(fonts) + preloadTags(needed, files?.template) + styleTag(css) + (state.isWaiting ? "" : data);
+      return { html, css, data, hasData, noindex, head, lang: page.locale };
     },
   };
 
+  /** What notFound() and redirect() mean. Anything else is an error. */
+  const leaving = (e: unknown, match: RouteMatch): PagePayload => {
+    if (e instanceof NotFoundError) return { status: 404 };
+    if (!(e instanceof RedirectError)) throw e;
+    return { status: 200, redirect: e.href.startsWith("/") ? inSite(e.href, match.locale) : e.href, redirectStatus: e.status };
+  };
   const inSite = (href: string, locale: string): string => {
     const [, path, rest] = /^([^?#]*)(.*)$/.exec(href)!;
     return withBase(joinLocale(path, locale, i18n)) + rest;
@@ -112,13 +136,44 @@ export const createServerApp = (app: AppParts): ComposeApp => {
   const shellHead = (page: ActivePage): string =>
     typeof page.route?.module?.meta === "object" ? renderHead(buildHead(page, app)) : `<title>${escapeHtml(site?.name ?? "")}</title>`;
 
+  const answer = createRequestHandler(parts);
+
+  const hasLiveSitemap = () => routes.some((r) => typeof r.module?.sitemap === "function" && renderingOf(r) === "server");
+  const entriesOf = (exported: string[]): SitemapEntry[] => {
+    const onServer = routes.filter((r) => renderingOf(r) === "server" && !isDynamic(r)).flatMap((r) => localized(r.pattern).map((l) => l.url));
+    return [...exported, ...onServer].flatMap((url): SitemapEntry[] => {
+      const match = resolve(url);
+      const { meta, sitemap } = match.route!.module ?? {};
+      // The build already left out exported pages that say noindex. A page made per request has no data here, so only a plain object counts.
+      if (sitemap === false || (typeof meta === "object" && metaOf({ ...match, data: undefined }).noindex)) return [];
+      return [{ url, alternates: localized(match.path) }];
+    });
+  };
+  /** Pages with a name in brackets, of which only the app knows which there are. */
+  const liveEntries = async (signal: AbortSignal): Promise<SitemapEntry[]> => {
+    const lists = routes.filter((r) => renderingOf(r) === "server" && isDynamic(r)).flatMap((route) => {
+      const list = route.module?.sitemap;
+      return typeof list !== "function" ? [] : i18n.locales.map(async (locale) => (await list({ locale, signal })).map(({ params, lastModified }): SitemapEntry => {
+        const path = fillPattern(route, params);
+        return { url: joinLocale(path, locale, i18n), lastModified, alternates: localized(path) };
+      }));
+    });
+    return (await Promise.all(lists)).flat();
+  };
+
   return {
     // Asked for after the pages were read, because only then every theme is known.
     get colors() { return barColorsOf(addDesignSystems(createRegistry(style))); },
     locales: i18n.locales,
+    pathOf: (pathname) => resolve(pageAddress(stripBase(pathname))).path,
 
     async listRoutes() {
       await downloadAll();
+      for (const route of routes) {
+        if (route.module?.actions && renderingOf(route) !== "server") {
+          throw new Error(`${route.file} has actions, but is not made per request. Hosts do not take a form for a finished file. Add: export const rendering = "server";`);
+        }
+      }
       return routes.map((route) => ({
         pattern: route.pattern, file: route.file, rendering: renderingOf(route), addresses: patternSource(route, i18n),
       }));
@@ -126,7 +181,7 @@ export const createServerApp = (app: AppParts): ComposeApp => {
 
     renderShell(files) {
       if (routes.every((route) => renderingOf(route) !== "browser")) return null;
-      const head = `<title>${escapeHtml(site?.name ?? "")}</title>${START_SCRIPT}${files ? preloadScript(routes, i18n, files) : ""}` +
+      const head = `<title>${escapeHtml(site?.name ?? "")}</title>${feed}${START_SCRIPT}${files ? preloadScript(routes, i18n, files) : ""}` +
         styleTag(shellCss());
       return { html: "", head, lang: i18n.locales[0] };
     },
@@ -161,20 +216,29 @@ export const createServerApp = (app: AppParts): ComposeApp => {
 
     renderPage: (url, payload, files) => parts.render(resolve(url), payload, files),
 
-    siteFiles(urls): Record<string, string> {
-      if (!site?.url) return {};
-      const onServer = routes.filter((r) => renderingOf(r) === "server" && !isDynamic(r)).flatMap((r) => localized(r.pattern).map((l) => l.url));
-      const entries = [...urls, ...onServer].flatMap((url): SitemapEntry[] => {
-        const match = resolve(url);
-        // A meta() that depends on data is not called here, so noindex has to be a plain object.
-        const meta = match.route!.module?.meta;
-        if (typeof meta === "object" && metaOf({ ...match, data: undefined }).noindex) return [];
-        return [{ url, alternates: localized(match.path) }];
-      });
-      return { "sitemap.xml": renderSitemap(site, entries), "robots.txt": renderRobots(site) };
+    siteFiles(urls) {
+      const files: Record<string, string> = {};
+      if (!site?.url) return files;
+      if (urls) {
+        if (!hasLiveSitemap()) files["sitemap.xml"] = renderSitemap(site, entriesOf(urls));
+        files["robots.txt"] = renderRobots(site);
+      }
+      if (site.rss) files["rss.xml"] = renderRss(site, site.rss);
+      return files;
     },
 
-    handle: createRequestHandler(parts),
+    async handle(request, files, onError, around) {
+      if (site?.url && request.method === "GET" && stripBase(new URL(request.url).pathname) === "/sitemap.xml" && !around?.thrown) {
+        await downloadAll();
+        if (hasLiveSitemap()) {
+          const signal = AbortSignal.any([request.signal, AbortSignal.timeout(LOAD_TIMEOUT_MS)]);
+          return new Response(renderSitemap(site, [...entriesOf(files.exported ?? []), ...(await liveEntries(signal))]), {
+            headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+          });
+        }
+      }
+      return answer(request, files, onError, around);
+    },
     fillTemplate,
   };
 };

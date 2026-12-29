@@ -1,14 +1,12 @@
 # Roadmap
 
-What I want to work on after 0.2.1, in this order. There are no dates, and the order changes when people need something else. The [milestones](https://github.com/ahmadnathanfirdaus/compose-typescript/milestones) hold the issues for each part, and the [board](https://github.com/users/ahmadnathanfirdaus/projects/3) shows what is being worked on. Tell me what you need in [Discussions](https://github.com/ahmadnathanfirdaus/compose-typescript/discussions).
+What I want to work on after 0.3.0, in this order. There are no dates, and the order changes when people need something else. The [milestones](https://github.com/ahmadnathanfirdaus/compose-typescript/milestones) hold the issues for each part, and the [board](https://github.com/users/ahmadnathanfirdaus/projects/3) shows what is being worked on. Tell me what you need in [Discussions](https://github.com/ahmadnathanfirdaus/compose-typescript/discussions).
 
 ## Next
 
-**Small repairs.** The issues of [0.2.2](https://github.com/ahmadnathanfirdaus/compose-typescript/milestone/1). More that are small are marked ["good first issue"](https://github.com/ahmadnathanfirdaus/compose-typescript/labels/good%20first%20issue).
+**Small repairs.** The small issues are marked ["good first issue"](https://github.com/ahmadnathanfirdaus/compose-typescript/labels/good%20first%20issue).
 
-**Guides for people who come from elsewhere.** The page [Coming from Compose](https://ahmadnathanfirdaus.github.io/compose-typescript/docs/compose) gets a whole screen in Kotlin and in TypeScript next to each other. A new page does the same for React: hooks, effects, context, and what has no counterpart here.
-
-**Skills that convert code.** Skills for AI assistants that convert a project screen by screen and say what cannot be converted. Jetpack Compose and React come first, then Vue, Svelte, Astro, and one for everything else.
+**More skills that convert code.** The ones for [Jetpack Compose and React](https://ahmadnathanfirdaus.github.io/compose-typescript/docs/ai-assistants) are there. Vue, Svelte, Astro, and one for everything else come next.
 
 **Online playground.** Write code in the browser, see the result next to it, and share it with a link. The code stays in the link and is not sent to a server.
 
@@ -16,14 +14,7 @@ What I want to work on after 0.2.1, in this order. There are no dates, and the o
 
 ## After that
 
-**Server and SEO.** Pages can already be rendered while building, for every request, or in the browser. Missing are:
-
-- forms that post to a page and work without JavaScript, API routes, and middleware
-- ready output for Vercel, Cloudflare, and Netlify
-- a nonce for sites with a strict Content Security Policy
-- a more complete sitemap, settings for robots.txt, RSS, pictures for shared links, and smaller images made by the build
-- values in `localStorage`, `sessionStorage`, and IndexedDB as state
-- signing in with a passkey
+**The rest of SEO.** Pictures for shared links and smaller images made by the build.
 
 **Markdown renderer.** Turns Markdown into real composables, on the server too. Every element can be replaced, and text that arrives piece by piece is supported.
 
@@ -31,7 +22,7 @@ What I want to work on after 0.2.1, in this order. There are no dates, and the o
 
 ## Later
 
-**Speed.** First the tools to measure: a timeline in the developer panel, and a report of what each page downloads. An open benchmark next to React, Vue, and Solid, published also where we lose. Then islands: a page downloads JavaScript only for the parts that react.
+**Speed.** First the tools to measure: a build can report what each page downloads already, and a timeline in the developer panel comes next. An open benchmark next to React, Vue, and Solid, published also where we lose. Then islands: a page downloads JavaScript only for the parts that react.
 
 **Composables inside other sites.** Use one as a custom element in a React app, in WordPress, or in plain HTML. This is also the first step to micro-frontends.
 

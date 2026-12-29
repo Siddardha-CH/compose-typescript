@@ -64,10 +64,23 @@ export abstract class ViewModel {
   }
 }
 
-/** One ViewModel for as long as this screen is shown; cleared automatically on navigation. */
-export const rememberViewModel = <T extends ViewModel>(create: () => T): T => {
+interface RememberViewModel {
+  <T extends ViewModel>(create: () => T): T;
+  <T extends ViewModel>(key1: unknown, create: () => T): T;
+  <T extends ViewModel>(key1: unknown, key2: unknown, create: () => T): T;
+  <T extends ViewModel>(key1: unknown, key2: unknown, key3: unknown, create: () => T): T;
+}
+
+/**
+ * One ViewModel for as long as this screen is shown; cleared automatically on navigation. With keys, like remember(), another value
+ * clears it and makes a new one:
+ *
+ *   const vm = rememberViewModel(taskId, () => new TaskViewModel(taskId));
+ */
+export const rememberViewModel: RememberViewModel = <T extends ViewModel>(...args: unknown[]): T => {
   currentGroup("rememberViewModel()");
-  const viewModel = remember(() => {
+  const create = args[args.length - 1] as () => T;
+  const viewModel = remember(...args.slice(0, -1), () => {
     creatingInComposition = true;
     try {
       return create();

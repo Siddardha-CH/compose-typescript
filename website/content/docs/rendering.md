@@ -37,6 +37,8 @@ Write the value as a plain text. The plugin reads it from the source, without ru
 
 On a `"server"` page, `load()` also gets the `request`, its `cookies`, and the `response`, whose status and headers you can set.
 
+Code that runs before every request, and answers in JSON, are in [API routes and middleware](/docs/server). A page can also take [forms](/docs/forms#sent-to-the-page-itself), which then work without JavaScript.
+
 The answer is not stored by shared caches unless you say so: `export const cacheControl = "public, s-maxage=60"`. A page that sets a cookie is never stored by them.
 
 > The server is one program for all visitors. A variable at the top of a file is shared by everyone, so keep personal data in `load()` and in `remember`.
@@ -49,7 +51,28 @@ With `export const streaming = true` the layout and a `Placeholder()` are sent f
 PORT=3000 ORIGIN=https://example.com node dist-server/server.mjs
 ```
 
-This serves both, with Node or Bun. For a host that runs functions, `dist-server/handler.mjs` exports a `handler` that takes a `Request` and gives a `Response`. Serve `dist` as files and send everything else there.
+This serves both, with Node or Bun. Behind a proxy, add `TRUST_PROXY=1`, see [Limits](/docs/server#limits). For a host that runs functions, `dist-server/handler.mjs` exports a `handler` that takes a `Request` and gives a `Response`. Serve `dist` as files and send everything else there.
+
+## On Vercel, Netlify, or Cloudflare
+
+These hosts run functions instead of a program of yours. Say which one it is, and the build writes what it expects:
+
+```ts vite.config.ts
+import composeTs from "compose-typescript/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({ plugins: [composeTs({ deployTo: "vercel" })] });
+```
+
+| `deployTo` | The build also writes | Then |
+|---|---|---|
+| `"vercel"` | `.vercel/output` | Vercel takes it by itself, or run `vercel deploy --prebuilt` |
+| `"netlify"` | `.netlify/v1/functions` | set `publish = "dist"` in `netlify.toml` |
+| `"cloudflare"` | `dist-server/wrangler.json` | `wrangler deploy --config dist-server/wrangler.json` |
+
+Ignore `.vercel` and `.netlify` in git. A site whose pages are all exported does not need this: publish `dist`.
+
+> Functions start and stop all the time, and several run next to each other. What a file keeps in memory, such as the counts of `createRateLimiter`, is not shared and does not stay. Cloudflare has no files on a disk either.
 
 ## An app in the browser
 
@@ -92,3 +115,36 @@ Import a file of your own there, not a whole entry such as `compose-typescript/v
 ## What you pay for
 
 Only what you import is in the download. The small project from [Getting started](/docs/getting-started) has a start file of about 20 KB when compressed. Video, audio, images, dates, files, devices, permissions, and the network have imports of their own.
+
+### See what a page downloads
+
+`bundleReport` measures every page after a build, and names what brings the most.
+
+```ts vite.config.ts
+import composeTs from "compose-typescript/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({ plugins: [composeTs({ bundleReport: true })] });
+```
+
+```text
+What a page downloads, compressed
+                HTML    JS, CSS   together
+  /products   5.4 kB   164.4 kB   169.9 kB  +3.1 kB
+  /settings   5.4 kB    91.5 kB    96.9 kB
+
+In every page: 80.6 kB
+    10.8 kB  compose-typescript style
+     6.8 kB  compose-typescript basic/overlay
+
+Only in /products, the heaviest: 83.8 kB
+    13.6 kB  compose-typescript basic/data-table
+     4.8 kB  src/pages/products.ts
+```
+
+- The numbers are those of the finished files, compressed with gzip, that a page needs to show itself. Pictures and fonts are not in them, and neither is the code of other pages that is fetched ahead for the links on the page.
+- `+3.1 kB` is the difference to the report before. All of it is in `dist-report.json`, next to `dist`.
+- A file is compressed as a whole. The parts in it share its size by how much of the code is theirs.
+- Of a page with several addresses, the report has the heaviest one.
+
+A part that only some visitors need is a good one for `lazyComposable()`.

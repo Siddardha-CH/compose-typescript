@@ -1,4 +1,4 @@
-import { isStateList } from "../runtime/state-list.ts";
+import { isStateList } from "../runtime/state-list-internals.ts";
 
 const nameOf = (value: unknown): string => {
   if (typeof value === "function") return "a function";

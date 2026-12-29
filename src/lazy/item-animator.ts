@@ -3,6 +3,7 @@ import { prefersReducedMotion } from "../animation/reduced-motion.ts";
 import { spring, Spring, tween } from "../animation/specs.ts";
 import type { AnimationSpec } from "../animation/types.ts";
 import { Modifier, type ModifierChain } from "../style/modifier.ts";
+import { LEAVING } from "../style/modifier/leaving.ts";
 import type { LazyItems } from "./lazy-items.ts";
 import type { LazySlot } from "./lazy-slots.ts";
 import type { ListAnimator } from "./list-animator.ts";
@@ -105,6 +106,7 @@ export class ItemAnimator implements ListAnimator {
 const leave = ({ item, rect, options }: Before, list: HTMLElement): void => {
   const at = list.getBoundingClientRect();
   item.setAttribute("aria-hidden", "true");
+  item.setAttribute(LEAVING, "");
   item.inert = true;
   Object.assign(item.style, {
     position: "absolute", margin: "0", top: `${rect.top - at.top - list.clientTop}px`, left: `${rect.left - at.left - list.clientLeft}px`,
