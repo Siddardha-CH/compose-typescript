@@ -115,9 +115,10 @@ export const createServerApp = (app: AppParts): ComposeApp => {
       const texts = page.route && files?.texts[page.route.pattern];
       const needed = [...((page.route && files?.pages[page.route.pattern]) ?? []), ...(texts?.[page.locale] ?? texts?.[""] ?? []), ...lazy.flatMap((id) => files?.lazy[id] ?? [])];
       const data = embedPayload({ url, ...payload, ...(lazy.length && { lazy }) });
-      const tags = state.isWaiting ? shellHead(page) : renderHead(buildHead(page, app));
-      const head = tags + feed + START_SCRIPT + preloadFonts(fonts) + preloadTags(needed, files?.template) + styleTag(css) + (state.isWaiting ? "" : data);
-      return { html, css, data, hasData, head, lang: page.locale };
+      const tags = state.isWaiting ? [] : buildHead(page, app);
+      const noindex = tags.some(({ attrs }) => attrs?.name === "robots");
+      const head = (state.isWaiting ? shellHead(page) : renderHead(tags)) + feed + START_SCRIPT + preloadFonts(fonts) + preloadTags(needed, files?.template) + styleTag(css) + (state.isWaiting ? "" : data);
+      return { html, css, data, hasData, noindex, head, lang: page.locale };
     },
   };
 
@@ -143,7 +144,7 @@ export const createServerApp = (app: AppParts): ComposeApp => {
     return [...exported, ...onServer].flatMap((url): SitemapEntry[] => {
       const match = resolve(url);
       const { meta, sitemap } = match.route!.module ?? {};
-      // A meta() that depends on data is not called here, so noindex has to be a plain object.
+      // The build already left out exported pages that say noindex. A page made per request has no data here, so only a plain object counts.
       if (sitemap === false || (typeof meta === "object" && metaOf({ ...match, data: undefined }).noindex)) return [];
       return [{ url, alternates: localized(match.path) }];
     });
