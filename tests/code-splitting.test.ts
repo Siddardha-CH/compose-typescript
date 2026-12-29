@@ -79,4 +79,14 @@ describe("code splitting per page", () => {
     // It only redirects.
     expect(listed).not.toContain("/old");
   });
+
+  it("names only listed languages as alternates, and keeps those of a page made per request", async () => {
+    const entries = (await site.read("sitemap.xml")).split("<url>");
+    const alternatesOf = (path: string): string[] => {
+      const entry = entries.find((e) => e.includes(`<loc>https://split.test/sub${path}</loc>`)) ?? "";
+      return [...entry.matchAll(/href="https:\/\/split\.test\/sub(.*?)"/g)].map((m) => m[1]!);
+    };
+    expect(alternatesOf("/draft")).toEqual([]);
+    expect(alternatesOf("/account")).toEqual(expect.arrayContaining(["/account", "/id/account"]));
+  });
 });
